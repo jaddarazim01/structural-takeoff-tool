@@ -304,3 +304,13 @@ test('18 measuring: scale notes, dimensions and the scale check', () => {
   assert.equal(s.kind, 'end'); assert.equal(s.x, 209.5);
   assert.equal(M.polyArea([{ x: 0, y: 0 }, { x: 90, y: 0 }, { x: 90, y: 45 }, { x: 0, y: 45 }]) / 81, 50);
 });
+
+test('a footing can be placed by coordinates in a list', () => {
+  const G = T.gridIndex({ grids: [{ name: '1', axis: 'X', at: 0 }, { name: '2', axis: 'X', at: 30 }, { name: 'A', axis: 'Y', at: 0 }, { name: 'B', axis: 'Y', at: 20 }] });
+  const p = T.points(G, '(98.26, -155.4), A/1; (1,2)');
+  assert.deepEqual(p.map(q => [q.x, q.y]), [[98.26, -155.4], [0, 0], [1, 2]]);
+  const r = T.run({ grids: [{ name: '1', axis: 'X', at: 0 }, { name: '2', axis: 'X', at: 30 }, { name: 'A', axis: 'Y', at: 0 }, { name: 'B', axis: 'Y', at: 20 }], levels: [{ name: 'T/FTG', elev: -5 }],
+    footings: [{ mark: 'F4.5x9.0', at: '(10, 5), (20, 5)', L: `9'-0"`, W: `4'-6"`, D: `1'-8"`, top: 'T/FTG', bars: '#6@12 EW' }] });
+  assert.equal(r.concreteSummary[0].count, 2);
+  assert.equal(r.concreteSummary[0].netCy, 5);
+});
