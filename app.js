@@ -7,21 +7,28 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const STORE = 'structural-takeoff-v1';
 
-  let project = null, result = null, viewer = null, isSample = true, selFlag = -1;
+  let project = null, result = null, viewer = null, isSample = true, selFlag = -1, pkgId = 'warehouse';
+  const PACKAGES = [{ id: 'warehouse', name: 'One-story steel warehouse', project: window.SAMPLE_PROJECT }].concat(window.MORE_PACKAGES || []);
+  const NOTES = {
+    warehouse: "Sample package: a fictional 120' × 75' steel warehouse with a mezzanine, read from five fictional sheets. Planted mistakes: a column left off the schedule, a column with no footing, a section that disagrees with the plan, and a girder shown only in a section.",
+    office: "Sample package: a fictional 90' × 60' two-story steel medical office with moment frames, X-braced bays, a composite second floor and a joist roof. Planted mistakes: a moment frame elevation that disagrees with the plan, and a lower column left off the schedule.",
+    concrete: "Sample package: a fictional 72' × 48' three-story cast-in-place concrete office, with one typical floor plan used for three levels, stacked columns and a stair core. Planted mistakes: a footing left off the schedule, and a core wall with no footing under it.",
+  };
 
   // ---------- input tables ----------
   const ROLES = ['Column', 'Girder', 'Beam', 'Edge beam', 'Joist', 'Joist girder', 'Brace', 'Lintel', 'Girt', 'Purlin', 'Post'];
   const EDITORS = [
     { key: 'grids', title: 'Grids', hint: 'Numbered grids run north-south (X axis); lettered grids run east-west (Y axis). Location in feet.', cols: [['name', 'Grid', 'narrow'], ['axis', 'Axis', 'sel', ['X', 'Y']], ['at', 'Location (ft)', 'num']] },
     { key: 'levels', title: 'Levels', hint: 'Top of steel, top of footing, top of pier and so on, in feet from top of slab.', cols: [['name', 'Level'], ['elev', 'Elevation (ft)', 'num']] },
-    { key: 'members', title: 'Framing plans and column schedule', hint: 'One row per piece, or a list of points for columns (A/1-5). Braces go from a point and level to another point and level.', cols: [['source', 'Sheet'], ['role', 'Role', 'sel', ROLES], ['size', 'Size'], ['from', 'From'], ['to', 'To'], ['level', 'Level'], ['toLevel', 'To level'], ['studs', 'Studs', 'num'], ['lbPerFt', 'lb/ft if not listed', 'num']] },
-    { key: 'runs', title: 'Infill beams and joists at a spacing', hint: 'Members spanning a bay at a spacing, like "24K8 @ 5\'-0" o.c.". The bay edges are not included.', cols: [['source', 'Sheet'], ['role', 'Role', 'sel', ROLES], ['size', 'Size'], ['bay', 'Bay'], ['span', 'Spans along', 'sel', ['X', 'Y']], ['spacing', 'Spacing (ft)', 'num'], ['level', 'Level'], ['studs', 'Studs each', 'num'], ['bridgingRows', 'Bridging rows', 'num'], ['lbPerFt', 'lb/ft if not listed', 'num']] },
+    { key: 'members', title: 'Framing plans and column schedule', hint: 'One row per piece, or a list of points for columns (A/1-5). Braces go from a point and level to another point and level. A typical floor plan can list several levels: L2, L3, L4. Mark moment-frame beams Moment.', cols: [['source', 'Sheet'], ['role', 'Role', 'sel', ROLES], ['size', 'Size'], ['from', 'From'], ['to', 'To'], ['level', 'Level(s)'], ['toLevel', 'To level'], ['conn', 'Connection', 'sel', ['Shear', 'Moment']], ['studs', 'Studs', 'num'], ['lbPerFt', 'lb/ft if not listed', 'num']] },
+    { key: 'runs', title: 'Infill beams and joists at a spacing', hint: 'Members spanning a bay at a spacing, like "24K8 @ 5\'-0" o.c.". The bay edges are not included.', cols: [['source', 'Sheet'], ['role', 'Role', 'sel', ROLES], ['size', 'Size'], ['bay', 'Bay'], ['span', 'Spans along', 'sel', ['X', 'Y']], ['spacing', 'Spacing (ft)', 'num'], ['level', 'Level(s)'], ['studs', 'Studs each', 'num'], ['bridgingRows', 'Bridging rows', 'num'], ['lbPerFt', 'lb/ft if not listed', 'num']] },
     { key: 'sections', title: 'Sections', hint: 'A typical section is repeated at every grid listed.', cols: [['id', 'Section'], ['title', 'Title'], ['at', 'Applies at grids']] },
-    { key: 'sectionMembers', title: 'Members shown in sections', hint: 'From and to are the grids across the section (A, B, C...).', cols: [['section', 'Section'], ['role', 'Role', 'sel', ROLES], ['size', 'Size'], ['from', 'From grid', 'narrow'], ['to', 'To grid', 'narrow'], ['level', 'Level'], ['toLevel', 'To level']] },
+    { key: 'sectionMembers', title: 'Members shown in sections', hint: 'From and to are the grids across the section (A, B, C...).', cols: [['section', 'Section'], ['role', 'Role', 'sel', ROLES], ['size', 'Size'], ['from', 'From grid', 'narrow'], ['to', 'To grid', 'narrow'], ['level', 'Level(s)'], ['toLevel', 'To level'], ['conn', 'Connection', 'sel', ['Shear', 'Moment']]] },
     { key: 'footings', title: 'Footing schedule', hint: 'Size in feet. Bars as written on the schedule: 9-#6 EW or #5@12 EW.', cols: [['source', 'Sheet'], ['mark', 'Mark', 'narrow'], ['L', 'L (ft)', 'num'], ['W', 'W (ft)', 'num'], ['D', 'Depth (ft)', 'num'], ['top', 'Top level'], ['bars', 'Bottom bars'], ['at', 'Locations']] },
-    { key: 'piers', title: 'Piers', hint: 'Size in inches. Bottom is the top of the footing under each pier.', cols: [['source', 'Sheet'], ['mark', 'Mark', 'narrow'], ['size', 'Size (in)'], ['top', 'Top level'], ['verts', 'Verticals'], ['ties', 'Ties'], ['at', 'Locations']] },
-    { key: 'strips', title: 'Grade beams, strip footings and thickened edges', hint: 'Width and depth in feet; depth is measured down from the top level. Path is grid lines like A/1-5.', cols: [['source', 'Sheet'], ['mark', 'Mark', 'narrow'], ['type', 'Type', 'sel', ['Thickened slab edge', 'Grade beam', 'Strip footing']], ['W', 'W (ft)', 'num'], ['D', 'Depth (ft)', 'num'], ['top', 'Top level'], ['path', 'Path'], ['bars', 'Bars'], ['align', 'Sits', 'sel', ['inside', 'center']]] },
-    { key: 'slabs', title: 'Slabs and deck', hint: 'Thickness in inches (total, for slab on deck). Reinforcing as #4@18 EW or WWF 6X6-W2.9XW2.9.', cols: [['source', 'Sheet'], ['mark', 'Mark', 'narrow'], ['type', 'Type', 'sel', ['Slab on grade', 'Slab on deck', 'Roof deck']], ['area', 'Bay'], ['t', 'Thick (in)', 'num'], ['deckDepth', 'Deck depth (in)', 'num'], ['deck', 'Deck'], ['top', 'Top level'], ['reinf', 'Reinforcing'], ['vapor', 'Vapor retarder', 'chk']] },
+    { key: 'piers', title: 'Piers and concrete columns', hint: 'Size in inches. Leave Bottom empty to start at the footing under it; give a bottom level for an upper-story column. One row per story tier.', cols: [['source', 'Sheet'], ['mark', 'Mark', 'narrow'], ['size', 'Size (in)'], ['bottom', 'Bottom level'], ['top', 'Top level'], ['verts', 'Verticals'], ['ties', 'Ties'], ['at', 'Locations']] },
+    { key: 'strips', title: 'Concrete beams, grade beams, strip footings and thickened edges', hint: 'Width and depth in feet; depth is measured down from the top level. Path is grid lines like A/1-5. A typical floor can list several levels.', cols: [['source', 'Sheet'], ['mark', 'Mark', 'narrow'], ['type', 'Type', 'sel', ['Thickened slab edge', 'Grade beam', 'Strip footing', 'Concrete beam']], ['W', 'W (ft)', 'num'], ['D', 'Depth (ft)', 'num'], ['top', 'Top level(s)'], ['path', 'Path'], ['bars', 'Top / cont. bars'], ['bottomBars', 'Bottom bars'], ['stirrups', 'Stirrups'], ['align', 'Sits', 'sel', ['inside', 'center']]] },
+    { key: 'walls', title: 'Concrete walls', hint: 'Thickness in inches, from a bottom level to a top level. Bars as #5@12 EF (each face).', cols: [['source', 'Sheet'], ['mark', 'Mark', 'narrow'], ['path', 'Path'], ['t', 'Thick (in)', 'num'], ['bottom', 'Bottom level'], ['top', 'Top level'], ['verts', 'Verticals'], ['horiz', 'Horizontals'], ['align', 'Sits', 'sel', ['center', 'inside']]] },
+    { key: 'slabs', title: 'Slabs and deck', hint: 'Thickness in inches (total, for slab on deck). Reinforcing as #4@18 EW, #4@12 EW T&B (two mats) or WWF 6X6-W2.9XW2.9.', cols: [['source', 'Sheet'], ['mark', 'Mark', 'narrow'], ['type', 'Type', 'sel', ['Slab on grade', 'Slab on deck', 'Elevated slab', 'Roof deck']], ['area', 'Bay'], ['t', 'Thick (in)', 'num'], ['deckDepth', 'Deck depth (in)', 'num'], ['deck', 'Deck'], ['top', 'Top level(s)'], ['reinf', 'Reinforcing'], ['vapor', 'Vapor retarder', 'chk']] },
   ];
 
   function renderEditors() {
@@ -56,6 +63,7 @@
   function run() {
     result = Takeoff.run(project);
     $('sampleNote').hidden = !isSample;
+    $('sampleNote').textContent = NOTES[pkgId] || '';
     drawStats(); drawFlags(); drawTakeoff(); drawMembers();
     if (viewer) viewer.setModel(result);
     save();
@@ -65,8 +73,8 @@
     const s = result.stats, q = result.quantities;
     const fix = result.flags.filter(f => f.sev === 'high').length;
     $('stats').innerHTML = [
-      [`${s.candidates} → ${s.members}`, `pieces on the drawings → in the model`],
-      [s.merged, 'repeats counted once'],
+      ...(s.candidates ? [[`${s.candidates} → ${s.members}`, `pieces on the drawings → in the model`], [s.merged, 'repeats counted once']]
+        : [[result.concrete.elements.length, 'concrete pieces in the model'], [result.concrete.rebar.length, 'bar marks on the bar list']]),
       [fmt(q.structTons + q.joistTons, 1), 'tons of steel and joists'],
       [fmt(q.concreteNetCy, 0), `CY concrete, ${fmt(s.overlapCy, 1)} CY overlap removed`],
       [fmt(q.rebarLb / 2000, 2), 'tons of rebar'],
@@ -148,14 +156,20 @@
   }
 
   // ---------- state ----------
-  function save() { try { localStorage.setItem(STORE, JSON.stringify({ project, isSample })); } catch (e) { /* storage may be blocked */ } }
-  function load(p, sample) { project = Object.assign({ settings: {}, rates: {}, resolutions: {} }, clone(p)); isSample = !!sample; selFlag = -1; renderEditors(); renderSettings(); run(); }
+  function save() { try { localStorage.setItem(STORE, JSON.stringify({ project, isSample, pkgId })); } catch (e) { /* storage may be blocked */ } }
+  function load(p, sample, id) {
+    project = Object.assign({ settings: {}, rates: {}, resolutions: {} }, clone(p)); isSample = !!sample; pkgId = id || (sample ? 'warehouse' : ''); selFlag = -1;
+    $('pkgSelect').value = PACKAGES.some(x => x.id === pkgId) ? pkgId : '';
+    renderEditors(); renderSettings(); $('pick').hidden = true; run();
+  }
+  $('pkgSelect').innerHTML = PACKAGES.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('') + '<option value="" disabled>Your project</option>';
+  $('pkgSelect').addEventListener('change', e => { const p = PACKAGES.find(x => x.id === e.target.value); if (p) { load(p.project, true, p.id); toast(`${p.name} loaded.`); } });
   const hot = window.claude && window.claude.hot;
-  if (hot && hot.snapshot) hot.snapshot(() => ({ v: 1, project, isSample }));
+  if (hot && hot.snapshot) hot.snapshot(() => ({ v: 1, project, isSample, pkgId }));
 
   let timer = 0;
   const rerun = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
-  const numKeys = new Set(['at', 'elev', 'studs', 'lbPerFt', 'spacing', 'bridgingRows', 'L', 'W', 'D', 't', 'deckDepth']);
+  const numKeys = new Set(['at', 'elev', 'studs', 'lbPerFt', 'spacing', 'bridgingRows', 'L', 'W', 'D', 't', 'deckDepth']); // 'L2, L3' level lists stay text
 
   document.addEventListener('input', e => {
     const t = e.target;
@@ -163,7 +177,7 @@
       const row = project[t.dataset.t][+t.dataset.i];
       const k = t.dataset.k;
       row[k] = t.type === 'checkbox' ? t.checked : (numKeys.has(k) && t.value !== '' && !isNaN(+t.value) ? +t.value : t.value);
-      isSample = false; rerun();
+      isSample = false; pkgId = ''; $('pkgSelect').value = ''; rerun();
     } else if (t.dataset.rate) { const v = parseFloat(t.value); if (!isNaN(v)) { project.rates[t.dataset.rate] = v; clearTimeout(timer); timer = setTimeout(() => { result = Takeoff.run(project); drawStats(); const f = document.activeElement && document.activeElement.id; drawTakeoff(); if (f && $(f)) { $(f).focus(); const el = $(f); el.setSelectionRange && el.setSelectionRange(el.value.length, el.value.length); } save(); }, 400); } }
     else if (t.dataset.set) { const v = t.value; project.settings[t.dataset.set] = t.dataset.set === 'basePlate' ? v : (isNaN(+v) || v === '' ? Takeoff.DEFAULT_SETTINGS[t.dataset.set] : +v); rerun(); }
     else if (t.id === 'memberFilter') drawMembers();
@@ -217,7 +231,6 @@
       .then(ok => ok && toast(open ? `Exported. ${open} item${open > 1 ? 's' : ''} on the Review tab still need fixing.` : 'Exported to Excel.'));
   });
   $('btnSave').addEventListener('click', () => download(`${slug()}.takeoff.json`, new Blob([JSON.stringify(project, null, 1)], { type: 'application/json' })).then(ok => ok && toast('Project saved.')));
-  $('btnSample').addEventListener('click', () => { load(window.SAMPLE_PROJECT, true); toast('Sample loaded.'); });
   $('fileInput').addEventListener('change', e => {
     const f = e.target.files[0]; if (!f) return;
     f.text().then(txt => { const p = JSON.parse(txt); if (!p.grids) throw new Error('no grids'); load(p, false); toast('Project opened.'); })
@@ -262,7 +275,7 @@
     if (!viewer) $('loading').textContent = 'The 3D viewer could not load. The takeoff below still works.';
     let stored = saved && saved.project ? saved : null;
     if (!stored) { try { stored = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { stored = null; } }
-    if (stored && stored.project && stored.project.grids) load(stored.project, stored.isSample); else load(window.SAMPLE_PROJECT, true);
+    if (stored && stored.project && stored.project.grids) load(stored.project, stored.isSample, stored.pkgId); else load(window.SAMPLE_PROJECT, true, 'warehouse');
   }
   if (hot && hot.ready) hot.ready(start); else start(hot && hot.data);
 }

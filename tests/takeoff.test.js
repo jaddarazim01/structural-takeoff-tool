@@ -31,7 +31,9 @@ test('shape weights match AISC, SJI and ASTM published values', () => {
 
 test('schedule strings are read the way they are written on drawings', () => {
   assert.deepEqual(T.parseBars('9-#6 EW'), { count: 9, size: '#6', each: true, cont: false, tb: false });
-  assert.deepEqual(T.parseBars('#5 @ 12" EW'), { spacing: 12, size: '#5', each: true });
+  assert.deepEqual(T.parseBars('#5 @ 12" EW'), { spacing: 12, size: '#5', each: true, tb: false, faces: 1 });
+  assert.equal(T.parseBars('#5@12 EF').faces, 2);
+  assert.equal(T.parseBars('#4@12 EW T&B').tb, true);
   assert.equal(T.parseBars('2-#5 CONT').cont, true);
   assert.ok(T.parseBars('lots of bars').error);
   assert.equal(T.barCount(6, 12, 3), 6);       // 6' footing, #5@12, 3" cover
@@ -160,4 +162,45 @@ test('bad input is reported, not thrown', () => {
   p.members.push({ source: 'S-999', role: 'Beam', size: 'MYSTERY', from: 'A/1', to: 'A/2', level: 'MEZZ' });
   const r = T.run(p);
   assert.ok(r.flags.some(f => f.kind === 'Input' && /Q/.test(f.text)));
+});
+
+// ---------- the two extra drawing packages ----------
+const PK = require('../data/packages.js');
+const byId = id => T.run(PK.find(p => p.id === id).project);
+
+test('steel office: plan and elevations merge, moment frames, splices and the missing lower column', () => {
+  const r = byId('office');
+  const kinds = r.flags.filter(f => f.sev === 'high').map(f => f.kind).sort();
+  assert.deepEqual(kinds, ['Missing footing', 'Size conflict', 'Unsupported end']);
+  assert.ok(r.flags.find(f => f.kind === 'Size conflict').text.includes('W24X68'));
+  // 6 moment columns + 5 lower + 6 upper; every frame elevation member merges with the plan
+  assert.equal(r.steel.filter(g => g.cls === 'column').reduce((t, g) => t + g.count, 0), 17);
+  assert.equal(r.stats.sectionOnly, 0);
+  const row = t => r.connections.rows.find(x => x.type.startsWith(t));
+  assert.equal(row('Moment connections').count, 16);          // 8 moment beams x 2 ends
+  close(row('Moment connections').weldIn, 4 * 2 * 2 * 7.04 + 4 * 2 * 2 * 6.02, 0.01); // both flanges, both ends: W24X62 bf 7.04, W18X40 bf 6.02
+  assert.equal(row('Column splices').count, 5);              // C/3 has no lower column to splice onto
+  assert.equal(r.quantities.joistCount, 33);                 // 3 bays x 11 joists at 5 ft across 60 ft
+  assert.equal(r.quantities.studs, 4 * 30 + 15 * 24);
+});
+
+test('concrete office: typical floor repeats, stacked columns, walls, two-mat slabs and the planted gaps', () => {
+  const r = byId('concrete');
+  const texts = r.flags.filter(f => f.sev === 'high').map(f => f.text);
+  assert.equal(texts.length, 3);
+  assert.ok(texts.some(t => t.includes('C/4') && t.includes('no footing')));
+  assert.ok(texts.some(t => t.startsWith('Wall W1 along B-C/4')));
+  const g = (mark, type) => r.concreteSummary.find(x => x.mark === mark && x.type === type);
+  assert.equal(g('S2', 'Elevated slab').count, 3);           // one plan, three levels
+  assert.equal(g('B1', 'Concrete beam').count, 9);           // 3 lines x 3 levels
+  // elevated slab gross = 72 x 48 x 8 in, three times
+  close(g('S2', 'Elevated slab').grossCy, 3 * 72 * 48 * (8 / 12) / 27, 0.05);
+  assert.ok(g('S2', 'Elevated slab').overlapCy > 0);          // beams, columns and walls come out of the slab
+  // top and bottom mats: twice the bars of one mat
+  const mats = r.concrete.rebar.filter(b => b.mark === 'S2' && b.note.startsWith('Running east-west'));
+  assert.equal(mats.reduce((t, b) => t + b.count, 0), 3 * 2 * T.barCount(48, 12, 2));
+  // wall verticals each face: 2 x bars over 24 ft at 12 in, two long walls
+  const v = r.concrete.rebar.filter(b => b.mark === 'W1' && b.note.startsWith('Verticals'));
+  assert.equal(v.reduce((t, b) => t + b.count, 0), 2 * 2 * T.barCount(24, 12, 2) + 2 * T.barCount(24, 12, 2));
+  assert.equal(r.members.length, 0);
 });

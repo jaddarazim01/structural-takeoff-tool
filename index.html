@@ -19,7 +19,7 @@
     </div>
   </div>
   <nav class="actions">
-    <button type="button" id="btnSample" class="btn">Load sample</button>
+    <label class="pkg">Drawing package <select id="pkgSelect" aria-label="Sample drawing package"></select></label>
     <label class="btn" for="fileInput">Open project</label>
     <input type="file" id="fileInput" accept=".json,application/json" hidden>
     <button type="button" id="btnSave" class="btn">Save project</button>
@@ -28,7 +28,7 @@
 </header>
 
 <main>
-  <p id="sampleNote" class="note">Sample data: a fictional 120' × 75' steel warehouse with a mezzanine, read from five fictional sheets. A few drafting mistakes are planted so the checks have something to find.</p>
+  <p id="sampleNote" class="note"></p>
 
   <section class="stats" id="stats" aria-live="polite"></section>
 
@@ -136,6 +136,7 @@
 <script src="lib/takeoff.js"></script>
 <script src="lib/xlsx.js"></script>
 <script src="data/sample.js"></script>
+<script src="data/packages.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="viewer.js"></script>
