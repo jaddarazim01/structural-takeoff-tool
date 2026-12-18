@@ -60,9 +60,10 @@
     sel.add(new Option('Set by a known length…', 'set'));
     sel.disabled = false;
     ptPerFt = cal.ptPerFt;
-    if (ptPerFt) sel.value = String(cal.source === 'dimensions' ? cal.fitted : ptPerFt);
-    if (cal.source === 'few dimensions') say(cal.warning);
-    else sel.value = 'set';
+    if (ptPerFt) {
+      sel.value = String(cal.source === 'dimensions' ? cal.fitted : ptPerFt);
+      if (cal.source === 'few dimensions') say(cal.warning);
+    } else sel.value = 'set';
     drawCheck();
     const vw = $('mView').clientWidth - 2;
     fit = Math.max(0.1, vw / geom.width); zoom = fit;
