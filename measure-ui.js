@@ -1,0 +1,243 @@
+/* Measure PDF tab: open a vector drawing, read its scale, click to measure. */
+(function () {
+  'use strict';
+  const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const say = m => { $('mStatus').textContent = m; };
+  const app = () => window.TakeoffApp || {};
+
+  let lib = null, doc = null, pageNo = 1, page = null, geom = null, idx = null, cal = null;
+  let ptPerFt = null, zoom = 1, fit = 1, tool = 'length', draft = [], hover = null, renderTask = null;
+  const items = []; // { label, kind, value, unit, page, pts, ptPerFt }
+  let fileName = 'drawing';
+
+  function loadLib() {
+    if (lib) return Promise.resolve(lib);
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = PDFJS + 'pdf.min.js';
+      s.onload = () => { lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; res(lib); };
+      s.onerror = () => rej(new Error('The PDF reader did not load. Check the connection and try again.'));
+      document.head.appendChild(s);
+    });
+  }
+
+  $('pdfInput').addEventListener('change', async e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    fileName = f.name.replace(/\.pdf$/i, '');
+    try {
+      say('Opening the PDF…');
+      await loadLib();
+      doc = await lib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+      const sel = $('mPage'); sel.innerHTML = '';
+      for (let i = 1; i <= doc.numPages; i++) sel.add(new Option(`Page ${i}`, i));
+      sel.disabled = false;
+      await openPage(1);
+    } catch (err) { say(err.message || 'That file could not be opened as a PDF.'); }
+  });
+  $('mPage').addEventListener('change', e => openPage(+e.target.value));
+
+  async function openPage(n) {
+    pageNo = n; draft = []; hover = null;
+    say(`Reading the line work on page ${n}…`);
+    page = await doc.getPage(n);
+    geom = await Measure.readPage(page, lib);
+    idx = Measure.snapIndex(geom.segs);
+    cal = Measure.calibrate(geom);
+    // page title from the largest text, for the scale list
+    const notes = {};
+    geom.texts.forEach(t => { const s = Measure.parseScale(t.str); if (s) { const k = s.ptPerFt.toFixed(4); (notes[k] = notes[k] || { ...s, n: 0 }).n++; } });
+    const sel = $('mScale'); sel.innerHTML = '';
+    Object.values(notes).sort((a, b) => b.n - a.n).forEach(s => sel.add(new Option(`${s.label}${s.n > 1 ? ` (${s.n} views)` : ''}`, s.ptPerFt)));
+    if (cal.fitted) sel.add(new Option(`From the dimensions (${(cal.fitted / 72 * 12).toFixed(4)}" per ft)`, cal.fitted));
+    sel.add(new Option('Set by a known length…', 'set'));
+    sel.disabled = false;
+    ptPerFt = cal.ptPerFt;
+    if (ptPerFt) sel.value = String(cal.source === 'dimensions' ? cal.fitted : ptPerFt);
+    drawCheck();
+    const vw = $('mView').clientWidth - 2;
+    fit = Math.max(0.1, vw / geom.width); zoom = fit;
+    await render();
+    status();
+  }
+
+  $('mScale').addEventListener('change', e => {
+    if (e.target.value === 'set') { setTool('calibrate'); return; }
+    ptPerFt = +e.target.value; redrawItems(); status();
+  });
+
+  function status() {
+    if (!geom) return;
+    const segs = geom.segs.length / 4;
+    if (segs < 50) { say('This page has almost no line work, so it is probably a scan. Use Set scale and measure by clicking, without snapping.'); return; }
+    if (!ptPerFt) { say('No scale was found on this sheet. Pick Set scale and click two ends of a known length.'); return; }
+    const sc = $('mScale').selectedOptions[0];
+    let m = `Scale ${sc ? sc.textContent : ''}.`;
+    if (cal.checked) m += ` ${cal.matched} of ${cal.checked} written dimensions measure within 1/2" at this scale.`;
+    if (cal.warning) m += ' ' + cal.warning;
+    m += tool === 'calibrate' ? ' Click two ends of a length you know.' : tool === 'count' ? ' Click each item, then Finish.' : ' Click points, then double click or Finish.';
+    say(m);
+  }
+
+  function drawCheck() {
+    const rows = cal.rows || [];
+    $('mCheckWrap').hidden = !rows.length;
+    if (!rows.length) return;
+    const bad = rows.filter(r => !r.ok).length;
+    $('mCheckSum').textContent = `Scale check: ${rows.length - bad} of ${rows.length} written dimensions match the drawn length${bad ? `, ${bad} to look at` : ''}`;
+    $('mCheck').innerHTML = '<tr><th>Written</th><th>Measured</th><th>Difference</th></tr>' + rows
+      .sort((a, b) => (a.ok - b.ok) || (b.ft - a.ft))
+      .map(r => `<tr><td>${esc(r.text)}</td><td>${Measure.fmtFtIn(r.measFt)}</td><td class="${r.ok ? '' : 'bad'}">${r.diffIn >= 0 ? '+' : ''}${r.diffIn.toFixed(2)}"</td></tr>`).join('');
+  }
+
+  async function render() {
+    const c = $('mPdf'), o = $('mOver');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxSide = 8000;
+    const k = Math.min(zoom * dpr, maxSide / Math.max(geom.width, geom.height));
+    const vp = page.getViewport({ scale: k });
+    c.width = vp.width; c.height = vp.height;
+    const W = geom.width * zoom, H = geom.height * zoom;
+    c.style.width = W + 'px'; c.style.height = H + 'px';
+    o.width = Math.round(W * dpr); o.height = Math.round(H * dpr); o.style.width = W + 'px'; o.style.height = H + 'px';
+    if (renderTask) try { renderTask.cancel(); } catch (e) { /* already done */ }
+    renderTask = page.render({ canvasContext: c.getContext('2d'), viewport: vp });
+    try { await renderTask.promise; } catch (e) { /* cancelled by a newer zoom */ }
+    redrawItems();
+  }
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.dataset.mzoom != null && geom) {
+      const d = +t.dataset.mzoom, view = $('mView');
+      const cx = (view.scrollLeft + view.clientWidth / 2) / zoom, cy = (view.scrollTop + view.clientHeight / 2) / zoom;
+      zoom = d === 0 ? fit : Math.max(fit / 2, Math.min(8, zoom * (d > 0 ? 1.6 : 1 / 1.6)));
+      render().then(() => { view.scrollLeft = cx * zoom - view.clientWidth / 2; view.scrollTop = cy * zoom - view.clientHeight / 2; });
+    }
+    if (t.dataset.mtool) setTool(t.dataset.mtool);
+    if (t.dataset.mdel != null) { items.splice(+t.dataset.mdel, 1); list(); redrawItems(); }
+  });
+  function setTool(name) {
+    finish(); tool = name; draft = [];
+    document.querySelectorAll('[data-mtool]').forEach(b => b.classList.toggle('on', b.dataset.mtool === name));
+    status(); redrawItems();
+  }
+
+  function toPt(ev) {
+    const r = $('mOver').getBoundingClientRect();
+    const x = (ev.clientX - r.left) / zoom, y = (ev.clientY - r.top) / zoom;
+    return ev.altKey || !idx ? { x, y, kind: 'free' } : Measure.snap(idx, x, y, 9 / zoom);
+  }
+  let raf = 0;
+  $('mOver').addEventListener('pointermove', ev => {
+    if (!geom) return;
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; hover = toPt(ev); redrawItems(); });
+  });
+  $('mOver').addEventListener('click', ev => {
+    if (!geom) return;
+    const p = toPt(ev);
+    if (ev.detail === 2) return; // the double click finishes
+    draft.push(p);
+    if (tool === 'calibrate' && draft.length === 2) return calibrateFrom(draft);
+    $('mFinish').disabled = false;
+    redrawItems();
+  });
+  $('mOver').addEventListener('dblclick', () => finish());
+  $('mFinish').addEventListener('click', () => finish());
+  document.addEventListener('keydown', e => {
+    if ($('tab-measure').hidden) return;
+    if (e.key === 'Enter') finish();
+    if (e.key === 'Escape') { draft = []; redrawItems(); }
+    if (e.key === 'Backspace' && draft.length && e.target === document.body) { draft.pop(); redrawItems(); }
+  });
+
+  function calibrateFrom(pts) {
+    const pt = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+    draft = [];
+    const ans = window.prompt('How long is that, as drawn? For example 24\'-6" or 30.5', '');
+    const ft = ans && window.Shapes ? Shapes.ftIn(ans) : parseFloat(ans);
+    if (!ft || !isFinite(ft) || ft <= 0 || pt < 1) { say('Scale not changed. Pick Set scale and try again.'); setTool('length'); return; }
+    ptPerFt = pt / ft;
+    const sel = $('mScale');
+    const o = new Option(`Set from ${Measure.fmtFtIn(ft)} (${(ptPerFt / 72 * 12).toFixed(4)}" per ft)`, ptPerFt);
+    sel.add(o, sel.options.length - 1); sel.value = String(ptPerFt);
+    setTool('length');
+  }
+
+  function finish() {
+    if (!geom || !draft.length) return;
+    if (!ptPerFt) { say('Set the scale first: pick Set scale and click two ends of a known length.'); draft = []; redrawItems(); return; }
+    const pts = draft.slice(); draft = [];
+    $('mFinish').disabled = true;
+    let it = null;
+    if (tool === 'length' && pts.length >= 2) it = { kind: 'Length', value: Measure.polyLength(pts) / ptPerFt, unit: 'ft' };
+    else if (tool === 'area' && pts.length >= 3) it = { kind: 'Area', value: Measure.polyArea(pts) / ptPerFt / ptPerFt, unit: 'sf', perim: Measure.polyLength(pts.concat([pts[0]])) / ptPerFt };
+    else if (tool === 'count') it = { kind: 'Count', value: pts.length, unit: 'ea' };
+    if (it) {
+      Object.assign(it, { label: `${it.kind} ${items.filter(x => x.kind === it.kind).length + 1}`, page: pageNo, pts, ptPerFt });
+      items.push(it); list();
+    }
+    redrawItems();
+  }
+
+  function fmtVal(it) {
+    if (it.kind === 'Length') return `${Measure.fmtFtIn(it.value)} (${it.value.toFixed(2)} ft)`;
+    if (it.kind === 'Area') return `${it.value.toFixed(1)} sf, perimeter ${it.perim.toFixed(1)} ft`;
+    return `${it.value} ea`;
+  }
+  function list() {
+    $('mCsv').disabled = $('mClear').disabled = !items.length;
+    $('mList').innerHTML = items.length ? '<tr><th>Label</th><th>Sheet</th><th>Measured</th><th></th></tr>' + items.map((it, i) =>
+      `<tr><td><input data-mlabel="${i}" value="${esc(it.label)}" aria-label="Label"></td><td>Page ${it.page}</td><td>${fmtVal(it)}</td><td><button type="button" class="mini" data-mdel="${i}" aria-label="Delete">Delete</button></td></tr>`).join('')
+      : '<tr><td class="sub">Nothing measured yet.</td></tr>';
+  }
+  $('mList').addEventListener('input', e => { if (e.target.dataset.mlabel != null) items[+e.target.dataset.mlabel].label = e.target.value; });
+  $('mClear').addEventListener('click', () => { items.length = 0; list(); redrawItems(); });
+  $('mCsv').addEventListener('click', () => {
+    const q = v => /[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v;
+    const rows = [['Label', 'Type', 'Page', 'Quantity', 'Unit', 'Feet-inches', 'Perimeter ft']].concat(items.map(it =>
+      [it.label, it.kind, it.page, it.kind === 'Count' ? it.value : it.value.toFixed(2), it.unit, it.kind === 'Length' ? Measure.fmtFtIn(it.value) : '', it.perim ? it.perim.toFixed(2) : '']));
+    const blob = new Blob([rows.map(r => r.map(q).join(',')).join('\n') + '\n'], { type: 'text/csv' });
+    const dl = app().download; if (dl) dl(`${fileName}-measurements.csv`, blob);
+  });
+
+  function redrawItems() {
+    const o = $('mOver'); if (!geom) return;
+    const ctx = o.getContext('2d'), s = o.width / geom.width;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, o.width, o.height);
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    const lw = 2 / zoom, dpr = o.width / (geom.width * zoom);
+    const label = (txt, x, y) => {
+      ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.font = '600 13px system-ui,sans-serif';
+      const w = ctx.measureText(txt).width + 8, X = x * zoom + 6, Y = y * zoom - 22;
+      ctx.fillStyle = 'rgba(20,18,16,.85)'; ctx.fillRect(X, Y, w, 18); ctx.fillStyle = '#fff'; ctx.fillText(txt, X + 4, Y + 13); ctx.restore();
+    };
+    const path = (pts, close, color, fill) => {
+      if (!pts.length) return;
+      ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); pts.slice(1).forEach(p => ctx.lineTo(p.x, p.y)); if (close) ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      ctx.strokeStyle = color; ctx.lineWidth = lw; ctx.stroke();
+    };
+    const dot = (p, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, 4 / zoom, 0, 7); ctx.fill(); };
+    items.filter(it => it.page === pageNo).forEach(it => {
+      if (it.kind === 'Count') it.pts.forEach((p, i) => { dot(p, '#1f5fa8'); if (i === 0) label(it.label, p.x, p.y); });
+      else { path(it.pts, it.kind === 'Area', '#c8371e', it.kind === 'Area' ? 'rgba(200,55,30,.12)' : null); label(`${it.label}: ${it.kind === 'Length' ? Measure.fmtFtIn(it.value) : it.value.toFixed(0) + ' sf'}`, it.pts[it.pts.length - 1].x, it.pts[it.pts.length - 1].y); }
+    });
+    const live = hover && tool !== 'count' ? draft.concat([hover]) : draft;
+    if (tool === 'count') draft.forEach(p => dot(p, '#1f5fa8'));
+    else path(live, tool === 'area' && live.length > 2, '#e8b23a', tool === 'area' ? 'rgba(232,178,58,.15)' : null);
+    if (hover) {
+      const r = 5 / zoom; ctx.strokeStyle = hover.kind === 'end' ? '#1a9b4b' : hover.kind === 'line' ? '#1f5fa8' : '#888'; ctx.lineWidth = lw;
+      ctx.strokeRect(hover.x - r, hover.y - r, 2 * r, 2 * r);
+      if (draft.length && tool !== 'count' && ptPerFt) {
+        const len = Measure.polyLength(live) / ptPerFt;
+        label(tool === 'area' && live.length > 2 ? `${(Measure.polyArea(live) / ptPerFt / ptPerFt).toFixed(1)} sf` : Measure.fmtFtIn(len), hover.x, hover.y);
+      }
+    }
+  }
+  list();
+})();

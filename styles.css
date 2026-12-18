@@ -102,3 +102,14 @@ details summary{cursor:pointer;margin-top:10px;font-weight:600;min-height:32px}
 .pkg{display:flex;align-items:center;gap:8px;font-size:13px;color:inherit}
 .pkg select{font:inherit;padding:7px 10px;border:1px solid currentColor;border-radius:6px;background:transparent;color:inherit;max-width:260px}
 .pkg select option{color:#171513}
+
+.mbar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-bottom:8px}
+.btn.dark{border-color:var(--line);color:var(--ink)}.btn.dark:hover{background:var(--soft)}.btn.dark:disabled{opacity:.45;cursor:default}
+.mfield{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+.mfield select{min-height:40px;max-width:230px;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:0 8px}
+.mview{position:relative;overflow:auto;height:min(70vh,760px);background:var(--view);border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.mview canvas{position:absolute;left:0;top:0}#mPdf{background:#fff}#mOver{cursor:crosshair;touch-action:none}
+.mini{min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:5px;background:var(--soft);cursor:pointer;font-weight:600}
+.mini:disabled{opacity:.45;cursor:default}
+#mList input{width:100%;min-width:120px;min-height:34px;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:0 6px}
+#mCheck td.bad{color:var(--brick-ink);font-weight:600}

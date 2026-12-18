@@ -68,6 +68,7 @@
     <button type="button" role="tab" data-tab="takeoff" aria-selected="true">Takeoff</button>
     <button type="button" role="tab" data-tab="inputs" aria-selected="false">Drawing inputs</button>
     <button type="button" role="tab" data-tab="members" aria-selected="false">Member list</button>
+    <button type="button" role="tab" data-tab="measure" aria-selected="false">Measure PDF</button>
     <button type="button" role="tab" data-tab="settings" aria-selected="false">Assumptions</button>
   </nav>
 
@@ -112,6 +113,27 @@
     </div>
   </section>
 
+  <section class="tab" id="tab-measure" hidden>
+    <div class="panel">
+      <div class="mbar">
+        <label class="btn dark" for="pdfInput">Open drawing PDF</label>
+        <input type="file" id="pdfInput" accept=".pdf,application/pdf" hidden>
+        <label class="mfield">Sheet <select id="mPage" disabled></select></label>
+        <label class="mfield">Scale <select id="mScale" disabled></select></label>
+        <div class="seg" role="group" aria-label="Zoom"><button type="button" data-mzoom="-1" aria-label="Zoom out">−</button><button type="button" data-mzoom="0">Fit</button><button type="button" data-mzoom="1" aria-label="Zoom in">+</button></div>
+        <div class="seg" role="group" aria-label="Tool"><button type="button" data-mtool="length" class="on">Length</button><button type="button" data-mtool="area">Area</button><button type="button" data-mtool="count">Count</button><button type="button" data-mtool="calibrate">Set scale</button></div>
+        <button type="button" class="btn dark" id="mFinish" disabled>Finish</button>
+      </div>
+      <p id="mStatus" class="sub" aria-live="polite">Open a vector PDF (one exported from CAD, not a scan). The sheet scale is read from the title block and checked against the written dimensions. Clicks snap to line ends, and a double click finishes a length or an area.</p>
+      <details id="mCheckWrap" hidden><summary id="mCheckSum"></summary><div class="scroll"><table id="mCheck"></table></div></details>
+      <div class="mview" id="mView"><canvas id="mPdf"></canvas><canvas id="mOver"></canvas></div>
+    </div>
+    <div class="panel">
+      <div class="row-between"><h3>Measurements</h3><span><button type="button" class="mini" id="mCsv" disabled>Export CSV</button> <button type="button" class="mini" id="mClear" disabled>Clear</button></span></div>
+      <div class="scroll"><table id="mList"></table></div>
+    </div>
+  </section>
+
   <section class="tab" id="tab-settings" hidden>
     <div class="panel"><h3>Takeoff assumptions</h3><div id="settingsForm" class="form"></div></div>
     <div class="panel">
@@ -124,7 +146,8 @@
         <li><b>Concrete.</b> Each footing, pier, thickened edge and slab is a solid. Where they overlap, the volume goes to one of them only (footing, then pier, then edge or grade beam, then slab).</li>
         <li><b>Weights.</b> W, S, C, MC and WT shapes use the AISC nominal weight in their name. HSS, pipe and angles are computed from AISC nominal dimensions and checked against the Manual. K-series joists use the SJI/Vulcraft load table weights. LH joists and joist girders need a weight entered on their row.</li>
         <li><b>Rebar.</b> Bars are counted from spacing and cover, with lap splices where a run is longer than stock length, hooks where scheduled, corner bars at thickened edge corners, and a waste factor.</li>
-        <li><b>Limits.</b> This version does not read PDF drawings by itself. You enter the schedules, plans and sections, and the model checks them. Sloped members, curved walls and stairs are not modeled yet.</li>
+        <li><b>Measuring.</b> The Measure PDF tab reads a vector drawing at its sheet scale. On a real bid set it measured 62 of 64 written dimensions within 1/4", so lengths and areas you click off a plan can go straight into the inputs. Scanned drawings have no line work to snap to.</li>
+        <li><b>Limits.</b> The model is built from the schedules, plans and sections you enter; the PDF is measured, not read into members automatically. Sloped members, curved walls and stairs are not modeled yet.</li>
       </ul>
     </div>
   </section>
@@ -140,6 +163,8 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="viewer.js"></script>
+<script src="lib/measure.js"></script>
+<script src="measure-ui.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

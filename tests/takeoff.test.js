@@ -282,3 +282,25 @@ test('real set, Bastrop County: drilled shafts, grade beam, members by the PEMB 
   // slab bars run both ways (#4 @ 14" O.C., EW)
   assert.equal(r.concrete.rebar.filter(b => b.mark === 'SOG').length, 2);
 });
+
+test('18 measuring: scale notes, dimensions and the scale check', () => {
+  const M = require('../lib/measure.js');
+  assert.equal(M.parseScale('1/8" = 1\'-0"').ptPerFt, 9);
+  assert.equal(M.parseScale('3/4" = 1\'-0"').ptPerFt, 54);
+  assert.equal(M.parseScale('1" = 20\'').ptPerFt, 3.6);
+  assert.ok(Math.abs(M.parseDim('12\'-2 3/8"') - (12 + 2.375 / 12)) < 1e-9);
+  assert.equal(M.parseDim('W24X76'), null);
+  assert.equal(M.fmtFtIn(17.0416667), '17\'-0 1/2"');
+  // two dimension lines at 1/8" scale with ticks splitting them, plus a table rule under two numbers
+  const segs = [100, 200, 209.5, 200, 209.5, 200, 369.25, 200, 50, 400, 450, 400];
+  const t = (str, x, y, len) => ({ str, size: 7, x0: x, x1: x + len, y0: y - 7, y1: y, ox: x, oy: y, dx: 1, dy: 0, ux: 0, uy: -1, len });
+  const geom = { width: 600, height: 600, segs: Float64Array.from(segs), texts: [t('12\'-2"', 140, 197, 30), t('17\'-9"', 275, 197, 30), t('4\'-0"', 230, 397, 20), t('2\'-6"', 260, 397, 20), t('1/8" = 1\'-0"', 50, 500, 60)] };
+  const c = M.calibrate(geom);
+  assert.equal(c.ptPerFt, 9);
+  assert.equal(c.checked, 2);
+  assert.equal(c.matched, 2);
+  const idx = M.snapIndex(geom.segs);
+  const s = M.snap(idx, 211, 201, 4);
+  assert.equal(s.kind, 'end'); assert.equal(s.x, 209.5);
+  assert.equal(M.polyArea([{ x: 0, y: 0 }, { x: 90, y: 0 }, { x: 90, y: 45 }, { x: 0, y: 45 }]) / 81, 50);
+});

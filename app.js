@@ -224,6 +224,7 @@
     return Promise.resolve(true);
   }
   const slug = () => ((project.info && project.info.name) || 'takeoff').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'takeoff';
+  window.TakeoffApp = { download, toast };
   $('btnExport').addEventListener('click', () => {
     const bytes = XlsxExport.buildTakeoffWorkbook(result, project);
     const open = result.flags.filter(f => f.sev === 'high').length;
