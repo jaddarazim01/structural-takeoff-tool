@@ -30,7 +30,7 @@ test('shape weights match AISC, SJI and ASTM published values', () => {
 });
 
 test('schedule strings are read the way they are written on drawings', () => {
-  assert.deepEqual(T.parseBars('9-#6 EW'), { count: 9, size: '#6', each: true, cont: false, tb: false });
+  assert.deepEqual(T.parseBars('9-#6 EW'), { count: 9, size: '#6', each: true, cont: false, tb: false, faces: 1 });
   assert.deepEqual(T.parseBars('#5 @ 12" EW'), { spacing: 12, size: '#5', each: true, tb: false, faces: 1 });
   assert.equal(T.parseBars('#5@12 EF').faces, 2);
   assert.equal(T.parseBars('#4@12 EW T&B').tb, true);
@@ -203,4 +203,82 @@ test('concrete office: typical floor repeats, stacked columns, walls, two-mat sl
   const v = r.concrete.rebar.filter(b => b.mark === 'W1' && b.note.startsWith('Verticals'));
   assert.equal(v.reduce((t, b) => t + b.count, 0), 2 * 2 * T.barCount(24, 12, 2) + 2 * T.barCount(24, 12, 2));
   assert.equal(r.members.length, 0);
+});
+
+// Entries copied as written from two real public bid sets (see README, "Tested on real drawing sets").
+// Ramapo College Student Center Phase 2, structural bid set 3/24/2016: footing schedule S-300,
+// 12x12 pier S-302, roof framing members S-101.
+test('real set, Ramapo student center: schedule entries read as drawn', () => {
+  const p = {
+    grids: [{ name: '1', axis: 'X', at: 0 }, { name: '2', axis: 'X', at: "24'-0\"" }, { name: 'A', axis: 'Y', at: 0 }, { name: 'B', axis: 'Y', at: "20'-8\"" }],
+    levels: [{ name: 'T/FTG', elev: "(-6'-0\")" }, { name: 'T/PIER', elev: "(-0'-8\")" }, { name: 'ROOF', elev: "12' - 2 1/2\"" }],
+    members: [
+      { source: 'S-101', role: 'Column', size: 'HSS8X8X1/2', from: 'A/1-2, B/1-2', level: 'T/PIER', toLevel: 'ROOF' },
+      { source: 'S-101', role: 'Girder', size: 'W24X76', from: 'A/1', to: 'A/2', level: 'ROOF', conn: 'Moment' },
+      { source: 'S-101', role: 'Girder', size: 'C12X20.7', from: 'B/1', to: 'B/2', level: 'ROOF' },
+      { source: 'S-101', role: 'Beam', size: 'W10X12', from: '1/A', to: '1/B', level: 'ROOF' },
+      { source: 'S-101', role: 'Beam', size: 'L6X3½X5/16', from: '2/A', to: '2/B', level: 'ROOF' },
+    ],
+    footings: [
+      { source: 'S-300', mark: 'F5.0', L: "5'-0\"", W: "5'-0\"", D: "1'-2\"", top: 'T/FTG', bars: '(6) #5 EA WAY', at: 'A/1, B/1' },
+      { source: 'S-300', mark: 'F4.5x9.0', L: "9'-0\"", W: "4'-6\"", D: "1'-8\"", top: 'T/FTG', bars: '#6 @ 12" o/c EA WAY', topBars: '#5 @ 12" o/c EA WAY', at: 'A/2, B/2' },
+    ],
+    piers: [{ source: 'S-302', mark: 'P1', size: '12X12', top: 'T/PIER', verts: '(4) #6', ties: '#3 ties @ 10" o/c', at: 'A/1-2, B/1-2' }],
+  };
+  const r = T.run(p);
+  close(r.grids.levels['ROOF'], 12 + 2.5 / 12, 1e-9);
+  assert.equal(r.flags.filter(f => f.sev === 'high').length, 0, JSON.stringify(r.flags));
+  // every size on the sheet has a published weight
+  assert.ok(r.members.every(m => m.lbPerFt > 0));
+  close(r.members.find(m => /^L6/.test(m.size)).lbPerFt, 9.8, 0.05); // AISC L6x3-1/2x5/16
+  // F5.0: 5' x 5' x 1'-2", (6) #5 each way
+  const f5 = r.concreteSummary.find(g => g.mark === 'F5.0');
+  close(f5.grossCy, 2 * 25 * (14 / 12) / 27, 0.01);
+  const b5 = r.concrete.rebar.filter(b => b.mark === 'F5.0');
+  assert.equal(b5.reduce((t, b) => t + b.count, 0), 2 * 12, 'six bars each way in each footing');
+  // F4.5x9.0: #6 @ 12" each way bottom (5 long, 9 short), #5 @ 12" each way top
+  const b9 = r.concrete.rebar.filter(b => b.mark === 'F4.5x9.0');
+  assert.deepEqual(b9.filter(b => b.size === '#6').map(b => [b.count, b.lengthFt]), [[10, 8.5], [18, 4]]);
+  assert.deepEqual(b9.filter(b => b.size === '#5').map(b => [b.count, b.lengthFt]), [[10, 8.5], [18, 4]]);
+  // pier ties: 12x12, #3 @ 10" over 5'-4"
+  assert.equal(r.concrete.rebar.find(b => b.mark === 'P1' && b.size === '#3').count, 4 * (Math.floor(5.3333 * 12 / 10) + 1));
+});
+
+// Bastrop County Development Services office, IFP structural set (Addendum 1): PEMB columns by the
+// building supplier on drilled shafts, grade beam GB1 (S3.02), 5" slab #4 @ 14" O.C., EW (S2.01A),
+// tower framing HSS12X6X3/8 at BOD 24'-7" (S2.03A). Shaft depth is not legible in the public PDF,
+// so 15'-0" is assumed here.
+test('real set, Bastrop County: drilled shafts, grade beam, members by the PEMB supplier', () => {
+  const p = {
+    grids: [{ name: '1', axis: 'X', at: 0 }, { name: '2', axis: 'X', at: "23'-5 3/8\"" }, { name: 'A', axis: 'Y', at: 0 }, { name: 'B', axis: 'Y', at: "22'-3\"" }],
+    levels: [{ name: 'T/GB', elev: "-0'-9\"" }, { name: 'B/SHAFT', elev: "-15'-0\"" }, { name: 'SLAB', elev: 0 }, { name: 'BOD', elev: "BOD = 24'-7\"" }],
+    members: [
+      { source: 'S2.01A', role: 'Column', size: 'PEMB COL (BY PEMB)', from: 'A/1-2, B/1-2', level: 'T/GB', toLevel: 'BOD' },
+      { source: 'S2.03A', role: 'Beam', size: 'HSS12X6X3/8', from: 'A/1', to: 'A/2', level: 'BOD' },
+      { source: 'S2.03A', role: 'Beam', size: 'HSS12X6X3/8', from: 'B/1', to: 'B/2', level: 'BOD' },
+      { source: 'S2.03A', role: 'Beam', size: 'W8X10', from: '1/A', to: '1/B', level: 'BOD' },
+      { source: 'S2.03A', role: 'Beam', size: 'W8X10', from: '2/A', to: '2/B', level: 'BOD' },
+    ],
+    piers: [{ source: 'S3.01', mark: 'DS30', size: '30" DIA', top: 'T/GB', bottom: 'B/SHAFT', verts: '6 #8', ties: '#4 ties @ 12" O.C.', at: 'A/1-2, B/1-2' }],
+    strips: [{ source: 'S3.02', mark: 'GB1', type: 'Grade beam', W: "1'-4\"", D: "2'-0\"", top: 'T/GB', path: 'A/1-2, B/1-2', align: 'center', bars: '(3) #6', bottomBars: '(3) #6', stirrups: '#4 ties @ 10" O.C.' }],
+    slabs: [{ source: 'S2.01A', mark: 'SOG', type: 'Slab on grade', area: '1-2/A-B', t: 5, top: 'SLAB', reinf: '#4 @ 14" O.C., EW', vapor: true }],
+  };
+  const r = T.run(p);
+  assert.equal(r.flags.filter(f => f.sev === 'high').length, 0, JSON.stringify(r.flags));
+  // columns by others: modelled (beams frame to them) but no weight
+  const pemb = r.members.filter(m => m.cls === 'column');
+  assert.equal(pemb.length, 4); assert.ok(pemb.every(m => m.weight === 0));
+  // drilled shaft: round, no forms, cast against earth
+  const ds = r.concrete.elements.filter(e => e.mark === 'DS30');
+  assert.equal(ds.length, 4); assert.ok(ds.every(e => e.type === 'Drilled pier' && e.formSf === 0));
+  close(r.concreteSummary.find(g => g.mark === 'DS30').grossCy, 4 * Math.PI * 1.25 * 1.25 * 14.25 / 27, 0.01);
+  const v = r.concrete.rebar.find(b => b.mark === 'DS30' && b.size === '#8');
+  assert.equal(v.count, 24); close(v.lengthFt, 14.25 - 0.25 + 40 / 12, 0.01);
+  const t = r.concrete.rebar.find(b => b.mark === 'DS30' && b.size === '#4');
+  assert.equal(t.count, 4 * 15); close(t.lengthFt, (Math.PI * 24 + 20) / 12, 0.01);
+  // grade beam: three top and three bottom bars, both faces formed
+  const gb = r.concrete.rebar.filter(b => b.mark === 'GB1' && b.size === '#6');
+  assert.ok(gb.some(b => /Continuous/.test(b.note)) && gb.some(b => /Bottom/.test(b.note)));
+  // slab bars run both ways (#4 @ 14" O.C., EW)
+  assert.equal(r.concrete.rebar.filter(b => b.mark === 'SOG').length, 2);
 });

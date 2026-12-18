@@ -66,7 +66,7 @@
       });
       r.concrete.elements.forEach(e => {
         const b = e.box;
-        const geo = new T.BoxGeometry(b.x2 - b.x1, Math.max(0.05, b.z2 - b.z1), b.y2 - b.y1);
+        const geo = e.round ? new T.CylinderGeometry((b.x2 - b.x1) / 2, (b.x2 - b.x1) / 2, Math.max(0.05, b.z2 - b.z1), 20) : new T.BoxGeometry(b.x2 - b.x1, Math.max(0.05, b.z2 - b.z1), b.y2 - b.y1);
         const slab = /Slab/.test(e.type);
         const mat = new T.MeshLambertMaterial({ color: COLORS.concrete, transparent: true, opacity: slab ? 0.28 : 0.85, depthWrite: !slab });
         const mesh = new T.Mesh(geo, mat);
