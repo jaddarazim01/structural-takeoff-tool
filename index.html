@@ -121,7 +121,7 @@
         <label class="mfield">Sheet <select id="mPage" disabled></select></label>
         <label class="mfield">Scale <select id="mScale" disabled></select></label>
         <div class="seg" role="group" aria-label="Zoom"><button type="button" data-mzoom="-1" aria-label="Zoom out">−</button><button type="button" data-mzoom="0">Fit</button><button type="button" data-mzoom="1" aria-label="Zoom in">+</button></div>
-        <div class="seg" role="group" aria-label="Tool"><button type="button" data-mtool="length" class="on">Length</button><button type="button" data-mtool="area">Area</button><button type="button" data-mtool="count">Count</button><button type="button" data-mtool="calibrate">Set scale</button></div>
+        <div class="seg" role="group" aria-label="Tool"><button type="button" data-mtool="length" class="on">Length</button><button type="button" data-mtool="area">Area</button><button type="button" data-mtool="count">Count</button><button type="button" data-mtool="calibrate">Set scale</button></div><button type="button" class="btn" id="mFind" title="Find every box of one size on this sheet, such as footings, drawn solid or dashed at any angle">Find size…</button>
         <button type="button" class="btn dark" id="mFinish" disabled>Finish</button>
       </div>
       <p id="mStatus" class="sub" aria-live="polite">Open a vector PDF (one exported from CAD, not a scan). The sheet scale is read from the title block and checked against the written dimensions. Clicks snap to line ends, and a double click finishes a length or an area.</p>

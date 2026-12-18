@@ -314,3 +314,15 @@ test('a footing can be placed by coordinates in a list', () => {
   assert.equal(r.concreteSummary[0].count, 2);
   assert.equal(r.concreteSummary[0].netCy, 5);
 });
+
+test('dashed boxes are found at any angle, and dash pieces that lean slightly still join', () => {
+  const M = require('../lib/measure.js');
+  const segs = []; const c = Math.SQRT1_2;
+  const side = (x, y, dx, dy, len, lean) => { for (let t = 0; t < len; t += 9) { const e = Math.min(t + 6, len); segs.push(x + dx * t, y + dy * t + lean, x + dx * e, y + dy * e - lean); } segs.push(x + dx * (len - 2), y + dy * (len - 2), x + dx * len, y + dy * len); };
+  side(100, 100, c, c, 27, 0.1); side(100, 100, c, -c, 27, -0.1); side(100 + 27 * c, 100 - 27 * c, c, c, 27, 0.1); side(100 + 27 * c, 100 + 27 * c, c, -c, 27, -0.1);
+  segs.push(0, 0, 50, 0, 300, 300, 336, 300, 300, 327, 336, 327); // noise, plus one solid 36 x 27 pair
+  const lines = M.joinLines(Float64Array.from(segs));
+  const sq = M.findRects(lines, 27, 27, 1.5);
+  assert.equal(sq.length, 1); assert.ok(Math.abs(sq[0].x - 119.09) < 0.5 && Math.abs(sq[0].y - 100) < 0.5);
+  assert.equal(M.findRects(lines, 36, 27, 1.5).length, 1);
+});

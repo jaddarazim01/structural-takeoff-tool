@@ -7,7 +7,7 @@
   const say = m => { $('mStatus').textContent = m; };
   const app = () => window.TakeoffApp || {};
 
-  let lib = null, doc = null, pageNo = 1, page = null, geom = null, idx = null, cal = null;
+  let lib = null, doc = null, pageNo = 1, page = null, geom = null, idx = null, cal = null, lines = null;
   let ptPerFt = null, zoom = 1, fit = 1, tool = 'length', draft = [], hover = null, renderTask = null;
   const items = []; // { label, kind, value, unit, page, pts, ptPerFt }
   let fileName = 'drawing';
@@ -44,7 +44,7 @@
     say(`Reading the line work on page ${n}…`);
     page = await doc.getPage(n);
     geom = await Measure.readPage(page, lib);
-    idx = Measure.snapIndex(geom.segs);
+    idx = Measure.snapIndex(geom.segs); lines = null;
     cal = Measure.calibrate(geom);
     // page title from the largest text, for the scale list
     const notes = {};
@@ -183,6 +183,29 @@
     redrawItems();
   }
 
+  // Find every box of one size on the sheet (footings, pads, piers), solid or dashed, at any angle
+  $('mFind').addEventListener('click', () => {
+    if (!geom) { say('Open a drawing PDF first.'); return; }
+    if (!ptPerFt) { say('Set the scale first: pick Set scale and click two ends of a known length.'); return; }
+    const txt = window.prompt('Size to find, like 4\'-0" x 2\'-6" (a footing or pad):', lastFind);
+    if (!txt) return;
+    const parts = txt.split(/\s*[xX×]\s*/);
+    let L, W;
+    try { L = Shapes.ftIn(parts[0]); W = Shapes.ftIn(parts[1] || parts[0]); } catch (e) { L = NaN; }
+    if (!(L > 0) || !(W > 0)) { say(`Couldn't read "${txt}". Type it like 4'-0" x 2'-6".`); return; }
+    lastFind = txt;
+    finish();
+    if (!lines) lines = Measure.joinLines(geom.segs);
+    const tol = Math.max(1.5, ptPerFt * 2 / 12); // 2 in
+    const rects = Measure.findRects(lines, Math.max(L, W) * ptPerFt, Math.min(L, W) * ptPerFt, tol);
+    const label = `${Measure.fmtFtIn(Math.max(L, W))} x ${Measure.fmtFtIn(Math.min(L, W))} boxes`;
+    if (!rects.length) { say(`No ${label.replace(' boxes', '')} boxes found on page ${pageNo}. Outlines broken by walls or hatching can be missed: measure those with Area.`); return; }
+    items.push({ kind: 'Count', value: rects.length, unit: 'ea', label, page: pageNo, ptPerFt, pts: rects.map(r => ({ x: r.x, y: r.y })), rects });
+    list(); redrawItems();
+    say(`Found ${rects.length} ${label} on page ${pageNo}, outlined in green. Check them against the plan: outlines broken by walls or hatching can be missed, and two drawings of one box count once.`);
+  });
+  let lastFind = `4'-0" x 4'-0"`;
+
   function fmtVal(it) {
     if (it.kind === 'Length') return `${Measure.fmtFtIn(it.value)} (${it.value.toFixed(2)} ft)`;
     if (it.kind === 'Area') return `${it.value.toFixed(1)} sf, perimeter ${it.perim.toFixed(1)} ft`;
@@ -224,7 +247,12 @@
     };
     const dot = (p, color) => { ctx.fillStyle = color; ctx.beginPath(); ctx.arc(p.x, p.y, 4 / zoom, 0, 7); ctx.fill(); };
     items.filter(it => it.page === pageNo).forEach(it => {
-      if (it.kind === 'Count') it.pts.forEach((p, i) => { dot(p, '#1f5fa8'); if (i === 0) label(it.label, p.x, p.y); });
+      if (it.rects) it.rects.forEach((r, i) => {
+        const a = r.angle * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), h = r.L / 2, w = r.W / 2;
+        path([[-h, -w], [h, -w], [h, w], [-h, w]].map(([u, v]) => ({ x: r.x + u * c - v * sn, y: r.y + u * sn + v * c })), true, '#1a9b4b', 'rgba(26,155,75,.15)');
+        if (i === 0) label(it.label, r.x, r.y);
+      });
+      else if (it.kind === 'Count') it.pts.forEach((p, i) => { dot(p, '#1f5fa8'); if (i === 0) label(it.label, p.x, p.y); });
       else { path(it.pts, it.kind === 'Area', '#c8371e', it.kind === 'Area' ? 'rgba(200,55,30,.12)' : null); label(`${it.label}: ${it.kind === 'Length' ? Measure.fmtFtIn(it.value) : it.value.toFixed(0) + ' sf'}`, it.pts[it.pts.length - 1].x, it.pts[it.pts.length - 1].y); }
     });
     const live = hover && tool !== 'count' ? draft.concat([hover]) : draft;
