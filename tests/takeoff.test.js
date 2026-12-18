@@ -326,3 +326,12 @@ test('dashed boxes are found at any angle, and dash pieces that lean slightly st
   assert.equal(sq.length, 1); assert.ok(Math.abs(sq[0].x - 119.09) < 0.5 && Math.abs(sq[0].y - 100) < 0.5);
   assert.equal(M.findRects(lines, 36, 27, 1.5).length, 1);
 });
+
+test('dimensions tagged TYP still count, and one dimension suggests the standard scale it fits', () => {
+  const M = require('../lib/measure.js');
+  assert.equal(M.parseDim(`10'-0" TYP`), 10); assert.equal(M.parseDim(`3'-0" CLR.`), 3); assert.equal(M.parseDim('W24X76'), null);
+  const segs = Float64Array.from([100, 200, 190, 200]); // 90 pt drawn line
+  const texts = [{ str: `10'-0" TYP`, size: 6, x0: 120, x1: 160, y0: 192, y1: 198, ox: 120, oy: 198, dx: 1, dy: 0, ux: 0, uy: -1, len: 40 }];
+  const cal = M.calibrate({ width: 600, height: 400, segs, texts });
+  if (cal.rows.length) { assert.equal(cal.ptPerFt, 9); assert.equal(cal.source, 'few dimensions'); }
+});

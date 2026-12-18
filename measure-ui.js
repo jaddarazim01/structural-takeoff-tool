@@ -54,14 +54,14 @@
     if (cal.fitted) sel.add(new Option(`From the dimensions (${(cal.fitted / 72).toFixed(4)}" per ft)`, cal.fitted));
     // the usual printed scales, for sheets whose words are drawn as lines and can't be read
     const common = document.createElement('optgroup'); common.label = 'Scale printed on the sheet';
-    [['1/16" = 1\'-0"', 4.5], ['3/32" = 1\'-0"', 6.75], ['1/8" = 1\'-0"', 9], ['3/16" = 1\'-0"', 13.5], ['1/4" = 1\'-0"', 18], ['3/8" = 1\'-0"', 27], ['1/2" = 1\'-0"', 36], ['3/4" = 1\'-0"', 54], ['1" = 1\'-0"', 72], ['1 1/2" = 1\'-0"', 108], ['3" = 1\'-0"', 216],
-      ['1" = 10\'', 7.2], ['1" = 20\'', 3.6], ['1" = 30\'', 2.4], ['1" = 40\'', 1.8], ['1" = 50\'', 1.44]]
+    Measure.STANDARD_SCALES
       .filter(([, v]) => !Object.keys(notes).includes(v.toFixed(4))).forEach(([t, v]) => common.appendChild(new Option(t, v)));
     sel.appendChild(common);
     sel.add(new Option('Set by a known length…', 'set'));
     sel.disabled = false;
     ptPerFt = cal.ptPerFt;
     if (ptPerFt) sel.value = String(cal.source === 'dimensions' ? cal.fitted : ptPerFt);
+    if (cal.source === 'few dimensions') say(cal.warning);
     else sel.value = 'set';
     drawCheck();
     const vw = $('mView').clientWidth - 2;
