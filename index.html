@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Structural Takeoff: Steel, Rebar and Concrete</title>
+<meta name="claude:search" content="A structural takeoff tool that builds a 3D model of a building's steel frame and foundations from drawing schedules, plans and typical sections, then counts members once even when they appear on several sheets. Flags members with no support, missing footings, size conflicts between views, and removes concrete overlaps. Rolls up steel tonnage, joists, deck, connections and welds, rebar by bar size, concrete cubic yards and a priced summary, with Excel export. Similar to an estimator's quantity takeoff or a 3D model check.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><path d="M4 27h24M7 27V9h18v18M7 9l9 9 9-9M16 18v9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+    <div>
+      <h1>Structural Takeoff</h1>
+      <p>Steel, joists, deck, rebar and concrete, counted from one 3D model</p>
+    </div>
+  </div>
+  <nav class="actions">
+    <button type="button" id="btnSample" class="btn">Load sample</button>
+    <label class="btn" for="fileInput">Open project</label>
+    <input type="file" id="fileInput" accept=".json,application/json" hidden>
+    <button type="button" id="btnSave" class="btn">Save project</button>
+    <button type="button" id="btnExport" class="btn primary">Export to Excel</button>
+  </nav>
+</header>
+
+<main>
+  <p id="sampleNote" class="note">Sample data: a fictional 120' × 75' steel warehouse with a mezzanine, read from five fictional sheets. A few drafting mistakes are planted so the checks have something to find.</p>
+
+  <section class="stats" id="stats" aria-live="polite"></section>
+
+  <section class="hero">
+    <div class="viewer" id="viewer">
+      <canvas id="scene" aria-label="3D model of the structure"></canvas>
+      <div class="viewbar">
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" data-view="iso" class="on">3D</button>
+          <button type="button" data-view="plan">Plan</button>
+          <button type="button" data-view="front">Elevation</button>
+        </div>
+        <div class="seg" role="group" aria-label="Show">
+          <button type="button" data-layer="steel" class="on">Steel</button>
+          <button type="button" data-layer="joist" class="on">Joists</button>
+          <button type="button" data-layer="concrete" class="on">Concrete</button>
+          <button type="button" data-layer="grid" class="on">Grids</button>
+        </div>
+      </div>
+      <ul class="legend">
+        <li><i class="k-ok"></i>Counted</li>
+        <li><i class="k-dup"></i>Drawn more than once, counted once</li>
+        <li><i class="k-sec"></i>Only in a section</li>
+        <li><i class="k-bad"></i>Conflict or gap</li>
+      </ul>
+      <div class="pick" id="pick" hidden></div>
+      <div class="loading" id="loading">Loading the 3D viewer…</div>
+    </div>
+    <aside class="review">
+      <h2 id="reviewTitle">Drawing review</h2>
+      <p class="sub">Tap an item to find it in the model.</p>
+      <ol id="flags" class="flags"></ol>
+    </aside>
+  </section>
+
+  <nav class="tabs" role="tablist">
+    <button type="button" role="tab" data-tab="takeoff" aria-selected="true">Takeoff</button>
+    <button type="button" role="tab" data-tab="inputs" aria-selected="false">Drawing inputs</button>
+    <button type="button" role="tab" data-tab="members" aria-selected="false">Member list</button>
+    <button type="button" role="tab" data-tab="settings" aria-selected="false">Assumptions</button>
+  </nav>
+
+  <section class="tab" id="tab-takeoff">
+    <div class="cols">
+      <div class="panel wide">
+        <h3>Priced summary</h3>
+        <p class="sub">Unit costs are placeholders. Type your own and the total updates.</p>
+        <div class="scroll"><table id="costTable" class="stack"></table></div>
+      </div>
+      <div class="panel">
+        <h3>Structural steel</h3>
+        <div class="scroll"><table id="steelTable"></table></div>
+      </div>
+      <div class="panel">
+        <h3>Connections and welds</h3>
+        <p class="sub">Counted from the model for checking the fabricator's numbers. They are inside the fabricated steel price, so they are not priced twice.</p>
+        <div class="scroll"><table id="connTable"></table></div>
+      </div>
+      <div class="panel">
+        <h3>Concrete</h3>
+        <p class="sub">Overlap is volume already counted in a footing, pier or edge, so corners and crossings are counted once.</p>
+        <div class="scroll"><table id="concTable"></table></div>
+      </div>
+      <div class="panel">
+        <h3>Reinforcing steel</h3>
+        <div class="scroll"><table id="rebarTable"></table></div>
+        <details><summary>Bar list</summary><div class="scroll"><table id="barList"></table></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-inputs" hidden>
+    <p class="sub intro">Enter what the drawings show, sheet by sheet. Points are grid intersections like <code>A/1</code>; lists and ranges work too, like <code>A/1-5, B-C/2</code>. Bays are written <code>1-2/A-D</code>. Repeat a member on as many sheets as it appears: the model counts it once. Each table also takes a CSV, so rows typed up in a spreadsheet can be brought in using the CSV template.</p>
+    <div id="editors"></div>
+  </section>
+
+  <section class="tab" id="tab-members" hidden>
+    <div class="panel">
+      <div class="row-between"><h3 id="memberCount">Member list</h3><input id="memberFilter" type="search" placeholder="Filter by size, grid or sheet" aria-label="Filter members"></div>
+      <div class="scroll"><table id="memberTable"></table></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-settings" hidden>
+    <div class="panel"><h3>Takeoff assumptions</h3><div id="settingsForm" class="form"></div></div>
+    <div class="panel">
+      <h3>How the counting works</h3>
+      <ul class="how">
+        <li><b>One model, many sheets.</b> Every row you enter becomes a piece in 3D space. Two pieces of the same kind on the same line are the same steel, so a girder on the roof plan and again in a section is counted once, and the sheets it appears on are listed with it.</li>
+        <li><b>Typical sections repeat.</b> A section applied at grids 2, 3 and 4 adds its members at each of those grids, and anything already on a plan merges with it.</li>
+        <li><b>Size conflicts.</b> When two sheets disagree, the plan wins until you choose, and the choice is saved with the project.</li>
+        <li><b>Gaps.</b> Every beam, joist and brace end has to land on a column or partway along another member. Every column needs a footing or pier, and a footing with nothing on it is flagged.</li>
+        <li><b>Concrete.</b> Each footing, pier, thickened edge and slab is a solid. Where they overlap, the volume goes to one of them only (footing, then pier, then edge or grade beam, then slab).</li>
+        <li><b>Weights.</b> W, S, C, MC and WT shapes use the AISC nominal weight in their name. HSS, pipe and angles are computed from AISC nominal dimensions and checked against the Manual. K-series joists use the SJI/Vulcraft load table weights. LH joists and joist girders need a weight entered on their row.</li>
+        <li><b>Rebar.</b> Bars are counted from spacing and cover, with lap splices where a run is longer than stock length, hooks where scheduled, corner bars at thickened edge corners, and a waste factor.</li>
+        <li><b>Limits.</b> This version does not read PDF drawings by itself. You enter the schedules, plans and sections, and the model checks them. Sloped members, curved walls and stairs are not modeled yet.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="lib/shapes.js"></script>
+<script src="lib/takeoff.js"></script>
+<script src="lib/xlsx.js"></script>
+<script src="data/sample.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="viewer.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
