@@ -144,7 +144,7 @@
     if (data.concrete) {
       const e = data.concrete;
       box.innerHTML = `<button class="x" type="button" data-close aria-label="Close">×</button><h4>${esc(e.mark)} ${esc(e.type)}</h4><dl><dt>At</dt><dd>${esc(e.label)}</dd><dt>Gross</dt><dd>${fmt(e.grossCf / 27, 2)} CY</dd><dt>Net</dt><dd>${fmt(e.netCf / 27, 2)} CY</dd><dt>Sheet</dt><dd>${esc(e.src)}</dd></dl>`;
-      box.hidden = false; viewer.select([]); return;
+      box.hidden = false; viewer && viewer.select([]); return;
     }
     const m = result.members.find(x => x.key === data.key);
     if (!m) return;
@@ -152,7 +152,7 @@
       <dt>Role</dt><dd>${esc(m.role)}</dd><dt>From</dt><dd>${esc(result.gridLabelOf(m.a))}</dd><dt>To</dt><dd>${esc(result.gridLabelOf(m.b))}</dd>
       <dt>Length</dt><dd>${fmt(m.length, 2)} ft</dd><dt>Weight</dt><dd>${fmt(m.weight, 0)} lb (${fmt(m.lbPerFt, 2)} lb/ft)</dd>
       <dt>Shown on</dt><dd>${esc(m.sources.join(', '))}</dd></dl><div>${memberTags(m)}</div>`;
-    box.hidden = false; viewer.select([m.key]);
+    box.hidden = false; viewer && viewer.select([m.key]);
   }
 
   // ---------- state ----------
@@ -271,7 +271,7 @@
 
   // ---------- start ----------
   function start(saved) {
-    viewer = window.TakeoffViewer.create($('scene'), showPick);
+    try { viewer = window.TakeoffViewer.create($('scene'), showPick); } catch (e) { viewer = null; }
     $('loading').hidden = !!viewer;
     if (!viewer) $('loading').textContent = 'The 3D viewer could not load. The takeoff below still works.';
     let stored = saved && saved.project ? saved : null;

@@ -51,7 +51,7 @@
     geom.texts.forEach(t => { const s = Measure.parseScale(t.str); if (s) { const k = s.ptPerFt.toFixed(4); (notes[k] = notes[k] || { ...s, n: 0 }).n++; } });
     const sel = $('mScale'); sel.innerHTML = '';
     Object.values(notes).sort((a, b) => b.n - a.n).forEach(s => sel.add(new Option(`${s.label}${s.n > 1 ? ` (${s.n} views)` : ''}`, s.ptPerFt)));
-    if (cal.fitted) sel.add(new Option(`From the dimensions (${(cal.fitted / 72 * 12).toFixed(4)}" per ft)`, cal.fitted));
+    if (cal.fitted) sel.add(new Option(`From the dimensions (${(cal.fitted / 72).toFixed(4)}" per ft)`, cal.fitted));
     sel.add(new Option('Set by a known length…', 'set'));
     sel.disabled = false;
     ptPerFt = cal.ptPerFt;
@@ -162,7 +162,7 @@
     if (!ft || !isFinite(ft) || ft <= 0 || pt < 1) { say('Scale not changed. Pick Set scale and try again.'); setTool('length'); return; }
     ptPerFt = pt / ft;
     const sel = $('mScale');
-    const o = new Option(`Set from ${Measure.fmtFtIn(ft)} (${(ptPerFt / 72 * 12).toFixed(4)}" per ft)`, ptPerFt);
+    const o = new Option(`Set from ${Measure.fmtFtIn(ft)} (${(ptPerFt / 72).toFixed(4)}" per ft)`, ptPerFt);
     sel.add(o, sel.options.length - 1); sel.value = String(ptPerFt);
     setTool('length');
   }

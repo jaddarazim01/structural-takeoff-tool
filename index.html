@@ -126,7 +126,7 @@
       </div>
       <p id="mStatus" class="sub" aria-live="polite">Open a vector PDF (one exported from CAD, not a scan). The sheet scale is read from the title block and checked against the written dimensions. Clicks snap to line ends, and a double click finishes a length or an area.</p>
       <details id="mCheckWrap" hidden><summary id="mCheckSum"></summary><div class="scroll"><table id="mCheck"></table></div></details>
-      <div class="mview" id="mView"><canvas id="mPdf"></canvas><canvas id="mOver"></canvas></div>
+      <div class="mview" id="mView"><canvas id="mPdf"></canvas><canvas id="mOver" role="img" aria-label="Drawing sheet, click to measure"></canvas></div>
     </div>
     <div class="panel">
       <div class="row-between"><h3>Measurements</h3><span><button type="button" class="mini" id="mCsv" disabled>Export CSV</button> <button type="button" class="mini" id="mClear" disabled>Clear</button></span></div>
