@@ -204,7 +204,7 @@
     lastFind = txt;
     finish();
     if (!lines) lines = Measure.joinLines(geom.segs);
-    const tol = Math.max(1.5, ptPerFt * 2 / 12); // 2 in
+    const tol = Math.max(2, ptPerFt / 4); // 2 in
     const rects = Measure.findRects(lines, Math.max(L, W) * ptPerFt, Math.min(L, W) * ptPerFt, tol);
     const label = `${Measure.fmtFtIn(Math.max(L, W))} x ${Measure.fmtFtIn(Math.min(L, W))} boxes`;
     if (!rects.length) { say(`No ${label.replace(' boxes', '')} boxes found on page ${pageNo}. Outlines broken by walls or hatching can be missed: measure those with Area.`); return; }
