@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A structural takeoff tool that builds a 3D model of a building's steel frame and foundations from drawing schedules, plans and typical sections, then counts members once even when they appear on several sheets. Flags members with no support, missing footings, size conflicts between views, and removes concrete overlaps. Rolls up steel tonnage, joists, deck, connections and welds, rebar by bar size, concrete cubic yards and a priced summary, with Excel export. Similar to an estimator's quantity takeoff or a 3D model check.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="styles.css?v=20261219p">
+<link rel="stylesheet" href="styles.css?v=20261219r">
 </head>
 <body>
 <header class="top">
@@ -148,7 +148,8 @@
         <li><b>Weights.</b> W, S, C, MC and WT shapes use the AISC nominal weight in their name. HSS, pipe and angles are computed from AISC nominal dimensions and checked against the Manual. K-series joists use the SJI/Vulcraft load table weights. LH joists and joist girders need a weight entered on their row.</li>
         <li><b>Rebar.</b> Bars are counted from spacing and cover, with lap splices where a run is longer than stock length, hooks where scheduled, corner bars at thickened edge corners, and a waste factor.</li>
         <li><b>Measuring.</b> The Measure PDF tab reads a vector drawing at its sheet scale. On a real bid set it measured 62 of 64 written dimensions within 1/4", so lengths and areas you click off a plan can go straight into the inputs. Scanned drawings have no line work to snap to.</li>
-        <li><b>Limits.</b> The model is built from the schedules, plans and sections you enter; the PDF is measured, not read into members automatically. Sloped members, curved walls and stairs are not modeled yet.</li>
+        <li><b>Reading a drawing set.</b> On the Measure PDF tab, open a structural PDF and press <b>Read whole set</b>. The code reads every sheet with no AI: scales per view, grids, member callouts, footing schedules and tags, frame elevations (braces and frame columns, plus floor heights from their beam rows and level marks), and OCR for scanned sheets. The result loads as the model, and anything unsure goes on the list to check.</li>
+        <li><b>Limits.</b> Frames whose elevation names no grid line stand beside the building until you place them. Sloped members, curved walls and stairs are not modeled yet. Check the flagged items before pricing.</li>
       </ul>
     </div>
   </section>
@@ -156,17 +157,17 @@
 
 <div id="toast" class="toast" role="status" hidden></div>
 
-<script src="lib/shapes.js?v=20261219p"></script>
-<script src="lib/takeoff.js?v=20261219p"></script>
-<script src="lib/xlsx.js?v=20261219p"></script>
-<script src="data/sample.js?v=20261219p"></script>
-<script src="data/packages.js?v=20261219p"></script>
-<script src="vendor/three.min.js?v=20261219p"></script>
-<script src="vendor/OrbitControls.js?v=20261219p"></script>
-<script src="viewer.js?v=20261219p"></script>
-<script src="lib/measure.js?v=20261219p"></script>
-<script src="lib/auto.js?v=20261219p"></script>
-<script src="measure-ui.js?v=20261219p"></script>
-<script src="app.js?v=20261219p"></script>
+<script src="lib/shapes.js?v=20261219r"></script>
+<script src="lib/takeoff.js?v=20261219r"></script>
+<script src="lib/xlsx.js?v=20261219r"></script>
+<script src="data/sample.js?v=20261219r"></script>
+<script src="data/packages.js?v=20261219r"></script>
+<script src="vendor/three.min.js?v=20261219r"></script>
+<script src="vendor/OrbitControls.js?v=20261219r"></script>
+<script src="viewer.js?v=20261219r"></script>
+<script src="lib/measure.js?v=20261219r"></script>
+<script src="lib/auto.js?v=20261219r"></script>
+<script src="measure-ui.js?v=20261219r"></script>
+<script src="app.js?v=20261219r"></script>
 </body>
 </html>
