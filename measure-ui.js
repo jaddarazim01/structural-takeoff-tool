@@ -216,8 +216,14 @@
     for (let i = 0; i < px.length; i += 4) { const v = (px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10 < 215 ? 0 : 255; px[i] = px[i + 1] = px[i + 2] = v; }
     ctx.putImageData(img, 0, 0);
     const { data } = await worker.recognize(c, {}, { blocks: true });
+    const out = AutoTakeoff.textsFromOcr(data, dpi);
+    // a second pass with the sheet turned a quarter turn reads lettering that runs up the page (tags along side walls)
+    const r = document.createElement('canvas'); r.width = c.height; r.height = c.width;
+    const rx = r.getContext('2d'); rx.translate(r.width, 0); rx.rotate(Math.PI / 2); rx.drawImage(c, 0, 0);
     c.width = c.height = 0;
-    return AutoTakeoff.textsFromOcr(data, dpi);
+    const turned = await worker.recognize(r, {}, { blocks: true });
+    r.width = r.height = 0;
+    return out.concat(AutoTakeoff.textsFromOcrRotated(turned.data, dpi, pg.getViewport({ scale: 1 }).height));
   }
   $('mAuto').addEventListener('click', async () => {
     if (!doc) { say('Open a drawing PDF first.'); return; }
