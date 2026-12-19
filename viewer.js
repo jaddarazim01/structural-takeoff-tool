@@ -6,8 +6,89 @@
   'use strict';
   const COLORS = { ok: 0x7d8894, joist: 0x9aa3ad, dup: 0xd89a12, sec: 0x2f7fd8, bad: 0xc8371e, concrete: 0xb9b3a8, sel: 0x111111 };
 
+
+  function memberColor(m, flagged) {
+    if (flagged.has(m.key) || (m.conflict && !m.resolved)) return COLORS.bad;
+    if (m.sectionOnly) return COLORS.sec;
+    if (m.dupCount) return COLORS.dup;
+    return m.cls === 'joist' ? COLORS.joist : COLORS.ok;
+  }
+
+  // Flat drawing of the same model, used when the browser can't start WebGL (graphics turned off,
+  // an old phone, or too many 3D pages open). Same calls as the 3D view; plan, elevation and a tilted view.
+  function create2d(canvas, onPick) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    let r = null, view = 'iso', sel = new Set(), on = { steel: true, joist: true, concrete: true, grid: true }, segs = [], fit = null;
+    const hex = n => '#' + n.toString(16).padStart(6, '0');
+    function proj(x, y, z) {
+      if (view === 'plan') return [x, -y];
+      if (view === 'front') return [x, -z];
+      const c = Math.cos(Math.PI / 6), s = Math.sin(Math.PI / 6);
+      return [(x - y) * c, (x + y) * s * 0.6 - z];
+    }
+    function render() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1), W = canvas.clientWidth, H = canvas.clientHeight;
+      if (!W || !H) return;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      segs = [];
+      if (!r || r.error) return;
+      const flagged = new Set();
+      r.flags.forEach(f => { if (f.sev === 'high' && f.members) f.members.forEach(k => flagged.add(k)); });
+      const items = [];
+      if (on.concrete) r.concrete.elements.forEach(e => { const b = e.box; items.push({ poly: [[b.x1, b.y1, b.z2], [b.x2, b.y1, b.z2], [b.x2, b.y2, b.z2], [b.x1, b.y2, b.z2]], low: [[b.x1, b.y1, b.z1], [b.x2, b.y1, b.z1]], slab: /Slab/.test(e.type) }); });
+      r.members.forEach(m => { if (m.cls === 'joist' ? on.joist : on.steel) items.push({ m, a: m.a, b: m.b, color: memberColor(m, flagged) }); });
+      const pts = [];
+      items.forEach(it => { (it.poly ? it.poly.concat(it.low) : [[it.a.x, it.a.y, it.a.z], [it.b.x, it.b.y, it.b.z]]).forEach(p => pts.push(proj(...p))); });
+      if (!pts.length) return;
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+      const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys), pad = 30;
+      const k = Math.min((W - 2 * pad) / Math.max(1, x2 - x1), (H - 2 * pad) / Math.max(1, y2 - y1));
+      const T = (p) => [pad + (p[0] - x1) * k + ((W - 2 * pad) - (x2 - x1) * k) / 2, pad + (p[1] - y1) * k + ((H - 2 * pad) - (y2 - y1) * k) / 2];
+      const P = (x, y, z) => T(proj(x, y, z));
+      if (on.grid && view !== 'front') {
+        ctx.strokeStyle = '#8a8278'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1; ctx.fillStyle = '#141210'; ctx.font = '600 11px system-ui,sans-serif';
+        const bx = r.members.concat([]).reduce((a, m) => [Math.min(a[0], m.a.x, m.b.x), Math.max(a[1], m.a.x, m.b.x), Math.min(a[2], m.a.y, m.b.y), Math.max(a[3], m.a.y, m.b.y)], [1e9, -1e9, 1e9, -1e9]);
+        r.grids.X.forEach(g => { const p = P(g.at, bx[2] - 5, 0), q = P(g.at, bx[3] + 5, 0); ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); ctx.fillText(g.name, p[0] - 4, p[1] + 14); });
+        r.grids.Y.forEach(g => { const p = P(bx[0] - 5, g.at, 0), q = P(bx[1] + 5, g.at, 0); ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke(); ctx.fillText(g.name, p[0] - 16, p[1] + 4); });
+        ctx.setLineDash([]);
+      }
+      items.forEach(it => {
+        if (it.poly) {
+          ctx.beginPath(); it.poly.forEach((p, i) => { const q = P(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath();
+          ctx.fillStyle = it.slab ? 'rgba(185,179,168,.25)' : 'rgba(185,179,168,.8)'; ctx.fill(); ctx.strokeStyle = '#9b958a'; ctx.lineWidth = 1; ctx.stroke(); return;
+        }
+        const p = P(it.a.x, it.a.y, it.a.z), q = P(it.b.x, it.b.y, it.b.z), hit = sel.has(it.m.key);
+        ctx.strokeStyle = hit ? '#111' : hex(it.color); ctx.lineWidth = hit ? 5 : it.m.cls === 'joist' ? 1.2 : 2.5;
+        ctx.beginPath(); ctx.moveTo(...p); ctx.lineTo(...q); ctx.stroke();
+        if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 2) { ctx.fillStyle = ctx.strokeStyle; ctx.fillRect(p[0] - 3, p[1] - 3, 6, 6); }
+        segs.push({ p, q, key: it.m.key });
+      });
+    }
+    function near(x, y) {
+      let best = null, bd = 8;
+      segs.forEach(s => { const dx = s.q[0] - s.p[0], dy = s.q[1] - s.p[1], L = dx * dx + dy * dy; const t = L ? Math.max(0, Math.min(1, ((x - s.p[0]) * dx + (y - s.p[1]) * dy) / L)) : 0; const d = Math.hypot(x - s.p[0] - t * dx, y - s.p[1] - t * dy); if (d < bd) { bd = d; best = s; } });
+      return best;
+    }
+    canvas.addEventListener('click', e => { const b = canvas.getBoundingClientRect(), s = near(e.clientX - b.left, e.clientY - b.top); onPick(s ? { key: s.key } : null); });
+    new ResizeObserver(render).observe(canvas);
+    return {
+      flat: true,
+      setModel(res) { r = res; render(); },
+      setView(v) { view = v; render(); },
+      select(keys) { sel = new Set(keys || []); render(); },
+      show(layer, v) { if (layer in on) on[layer] = v; render(); },
+      render
+    };
+  }
+
+  function webglOk() {
+    try { const c = document.createElement('canvas'); return !!(window.WebGLRenderingContext && (c.getContext('webgl') || c.getContext('experimental-webgl'))); } catch (e) { return false; }
+  }
+
   function create(canvas, onPick) {
-    if (!window.THREE) return null;
+    if (!window.THREE || !webglOk()) return null;
     const T = window.THREE;
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -33,12 +114,6 @@
       return sp;
     }
 
-    function memberColor(m, flagged) {
-      if (flagged.has(m.key) || (m.conflict && !m.resolved)) return COLORS.bad;
-      if (m.sectionOnly) return COLORS.sec;
-      if (m.dupCount) return COLORS.dup;
-      return m.cls === 'joist' ? COLORS.joist : COLORS.ok;
-    }
 
     function setModel(r) {
       Object.values(groups).forEach(clear);
@@ -140,5 +215,5 @@
     resize();
     return { setModel, setView, select, show, render };
   }
-  window.TakeoffViewer = { create };
+  window.TakeoffViewer = { create, create2d };
 })();

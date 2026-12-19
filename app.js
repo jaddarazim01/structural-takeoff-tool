@@ -273,9 +273,18 @@
 
   // ---------- start ----------
   function start(saved) {
+    let why = '';
+    if (!window.THREE) why = 'the 3D library did not load';
     try { viewer = window.TakeoffViewer.create($('scene'), showPick); } catch (e) { viewer = null; }
+    if (!viewer && !why) why = 'this browser has 3D graphics (WebGL) turned off or busy';
+    if (!viewer) {
+      // a canvas that tried WebGL can't draw in 2D, so swap in a fresh one for the flat view
+      const old = $('scene'), cv = old.cloneNode(false); old.replaceWith(cv);
+      try { viewer = window.TakeoffViewer.create2d(cv, showPick); } catch (e) { viewer = null; }
+    }
     $('loading').hidden = !!viewer;
-    if (!viewer) $('loading').textContent = 'The 3D viewer could not load. The takeoff below still works.';
+    if (!viewer) $('loading').textContent = `The model view could not start (${why}). The takeoff below still works.`;
+    else if (viewer.flat) toast(`Showing a flat view of the model because ${why}. Plan, Elevation and the tilted view still work.`);
     let stored = saved && saved.project ? saved : null;
     if (!stored) { try { stored = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) { stored = null; } }
     if (stored && stored.project && stored.project.grids) load(stored.project, stored.isSample, stored.pkgId); else load(window.SAMPLE_PROJECT, true, 'warehouse');
