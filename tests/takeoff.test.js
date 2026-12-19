@@ -348,3 +348,23 @@ test('automatic reader: callout sizes and per-view scales', () => {
   assert.equal(M.scaleAt(cv, 300, 400).ptPerFt, 9);
   assert.equal(M.scaleAt(cv, 1400, 400).ptPerFt, 54);
 });
+
+test('automatic reader: footing schedule rows and plan tags', () => {
+  const A = require('../lib/auto.js');
+  const T = (str, x0, y0, size) => ({ str, size: size || 8, x0, x1: x0 + str.length * (size || 8) * 0.6, y0, y1: y0 + (size || 8), ox: x0, oy: y0 + (size || 8), dx: 1, dy: 0, ux: 0, uy: -1, len: str.length * 5 });
+  const g = { width: 2000, height: 1200, segs: new Float64Array(0), texts: [
+    T('FOUNDATION PLAN', 900, 1100, 20), T('SCALE: 1/4" = 1\'-0"', 900, 1125, 10),
+    T('F1', 100, 300), T('20" X 20"', 140, 300), T('10"', 220, 300), T('(2) #4 EA. WAY', 260, 300),
+    T('F3.0', 100, 320), T('3\'-0"', 140, 320), T('3\'-0"', 190, 320), T('1\'-0"', 240, 320), T('(3) #5 BARS EA WAY', 290, 320),
+    T('F12', 100, 340), T('12" WIDE CONT.', 140, 340), T('(2) #4 CONTINUOUS', 240, 340),
+    T('F1', 1000, 500), T('F1', 1200, 500), T('F3.0', 1100, 700), T('F12', 1300, 800),
+  ] };
+  const s = A.readSheet(g)[0];
+  assert.equal(s.ptPerFt, 18);
+  assert.deepEqual([s.schedule.F1.L, s.schedule.F1.W].map(v => +v.toFixed(3)), [1.667, 1.667]);
+  assert.equal(s.schedule['F3.0'].D, 1);
+  assert.ok(s.schedule.F12.cont);
+  const { project, review } = A.buildProject([s]);
+  assert.equal(project.footings.length, 3);
+  assert.ok(review.some(r => /F12/.test(r) && /continuous/.test(r)));
+});

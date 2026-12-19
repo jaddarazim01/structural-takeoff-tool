@@ -192,6 +192,59 @@
   }
 
   // Find every box of one size on the sheet (footings, pads, piers), solid or dashed, at any angle
+  // ---- read the whole set automatically ----
+  const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  let tessLoad = null;
+  function loadTess() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    return tessLoad || (tessLoad = new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = TESS;
+      s.onload = () => res(window.Tesseract); s.onerror = () => { tessLoad = null; rej(new Error('the OCR reader did not load')); };
+      document.head.appendChild(s);
+    }));
+  }
+  // OCR of one page, for sheets saved with no text: runs here, on this computer
+  async function ocrPage(pg, worker) {
+    const dpi = 200, vp = pg.getViewport({ scale: dpi / 72 });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+    const { data } = await worker.recognize(c, {}, { blocks: true });
+    c.width = c.height = 0;
+    return AutoTakeoff.textsFromOcr(data, dpi);
+  }
+  $('mAuto').addEventListener('click', async () => {
+    if (!doc) { say('Open a drawing PDF first.'); return; }
+    const btn = $('mAuto'); btn.disabled = true;
+    const sheets = [], notes = [];
+    let worker = null;
+    try {
+      for (let i = 1; i <= doc.numPages; i++) {
+        say(`Reading page ${i} of ${doc.numPages}…`);
+        const pg = await doc.getPage(i);
+        const g = await Measure.readPage(pg, lib);
+        if (g.texts.length < 30) {
+          say(`Page ${i} has no text in the PDF, so its lettering is being read with OCR on this computer. This takes a minute a page…`);
+          try {
+            if (!worker) { const T = await loadTess(); worker = await T.createWorker('eng'); await worker.setParameters({ tessedit_pageseg_mode: '11' }); }
+            const add = await ocrPage(pg, worker); g.texts.push(...add);
+            notes.push(`Page ${i}: no text in the PDF, so ${add.length} lines of lettering were read with OCR. Check sizes it read against the sheet.`);
+          } catch (e) { notes.push(`Page ${i}: no text in the PDF, and OCR could not run (${e.message}).`); }
+        }
+        for (const sh of AutoTakeoff.readSheet(g)) { sh.page = i; sheets.push(sh); }
+      }
+    } finally { if (worker) worker.terminate(); btn.disabled = false; }
+    const { project, review } = AutoTakeoff.buildProject(sheets, { name: fileName });
+    const rows = sheets.map(sh => `<tr><td>${sh.page}</td><td>${esc(sh.sheet || sh.title || '')}</td><td>${esc(sh.level || '')}</td><td>${sh.ptPerFt ? esc((sh.views.find(v => v.ptPerFt === sh.ptPerFt) || {}).label || (sh.ptPerFt / 72).toFixed(4) + '" per ft') : 'none'}</td><td>${sh.grids.length}</td><td>${sh.members.length}</td><td>${(sh.footings || []).length}</td></tr>`).join('');
+    $('mAutoBody').innerHTML = `<table class="tbl"><thead><tr><th>Page</th><th>Sheet</th><th>Floor</th><th>Scale</th><th>Grids</th><th>Members</th><th>Footings</th></tr></thead><tbody>${rows}</tbody></table>` +
+      `<h4>To check</h4><ul>${notes.concat(review).map(r => `<li>${esc(r)}</li>`).join('')}</ul>`;
+    $('mAutoOut').hidden = false; $('mAutoOut').open = true;
+    const n = project ? project.members.length + project.footings.length : 0;
+    if (!n) { say('Nothing could be placed from this set. The list below says what was read on each page.'); return; }
+    app().loadProject && app().loadProject(project, `Read ${project.members.length} members and ${project.footings.length} footings from ${fileName}. See the Takeoff tab.`);
+    say(`Read ${project.members.length} members and ${project.footings.length} footings on ${project.levels.length} levels. The takeoff and 3D model now show them; the list below says what to check.`);
+  });
+
   $('mFind').addEventListener('click', () => {
     if (!geom) { say('Open a drawing PDF first.'); return; }
     if (!ptPerFt) { say('Set the scale first: pick Set scale and click two ends of a known length.'); return; }

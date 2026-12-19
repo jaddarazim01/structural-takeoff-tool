@@ -113,3 +113,8 @@ details summary{cursor:pointer;margin-top:10px;font-weight:600;min-height:32px}
 .mini:disabled{opacity:.45;cursor:default}
 #mList input{width:100%;min-width:120px;min-height:34px;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:0 6px}
 #mCheck td.bad{color:var(--brick-ink);font-weight:600}
+.auto-out{margin:6px 0 10px;font-size:13px}
+.auto-out table{border-collapse:collapse;margin:6px 0}
+.auto-out th,.auto-out td{border-bottom:1px solid var(--line, #ddd);padding:3px 8px;text-align:left}
+.auto-out h4{margin:8px 0 4px}
+.auto-out ul{margin:0;padding-left:18px;max-height:260px;overflow:auto}
