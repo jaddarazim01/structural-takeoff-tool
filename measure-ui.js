@@ -222,25 +222,45 @@
   $('mAuto').addEventListener('click', async () => {
     if (!doc) { say('Open a drawing PDF first.'); return; }
     const btn = $('mAuto'); btn.disabled = true;
-    const sheets = [], notes = [];
-    let worker = null;
+    const sheets = [], notes = [], geoms = [], need = [];
+    const workers = [];
+    const t0 = performance.now();
     try {
+      // first every page's own text and lines (fast), then OCR only for pages saved with no text
       for (let i = 1; i <= doc.numPages; i++) {
         say(`Reading page ${i} of ${doc.numPages}…`);
         const pg = await doc.getPage(i);
         const g = await Measure.readPage(pg, lib);
-        if (g.texts.length < 30) {
-          say(`Page ${i} has no text in the PDF, so its lettering is being read with OCR on this computer. This takes a minute a page…`);
-          try {
-            if (!worker) { const T = await loadTess(); worker = await T.createWorker('eng', 1, { workerPath: TESS_DIR + 'worker.min.js', corePath: TESS_DIR, langPath: TESS_DIR + 'lang', gzip: true }); await worker.setParameters({ tessedit_pageseg_mode: '11' }); }
-            const add = await ocrPage(pg, worker); g.texts.push(...add);
-            const sc = add.filter(t => /SCALE/i.test(t.str)).map(t => `"${t.str}"`).slice(0, 3).join(', ');
-            notes.push(`Page ${i}: no text in the PDF, so ${add.length} lines of lettering were read with OCR. ${sc ? `It read the scale note as ${sc}.` : 'It found no scale note.'} Check sizes it read against the sheet.`);
-          } catch (e) { notes.push(`Page ${i}: no text in the PDF, and OCR could not run (${e.message}).`); }
-        }
-        for (const sh of AutoTakeoff.readSheet(g)) { sh.page = i; sheets.push(sh); }
+        geoms[i] = g;
+        if (g.texts.length < 30) need.push({ i, pg });
       }
-    } finally { if (worker) worker.terminate(); btn.disabled = false; }
+      if (need.length) {
+        // two OCR workers side by side on computers with 4 or more cores; one page per worker at a time
+        const nW = Math.min(need.length, (navigator.hardwareConcurrency || 2) >= 4 ? 2 : 1);
+        let done = 0;
+        const tick = () => say(`${need.length} page${need.length > 1 ? 's have' : ' has'} no text in the PDF, so the lettering is being read with OCR on this computer: ${done} of ${need.length} done…`);
+        tick();
+        try {
+          const T = await loadTess();
+          for (let k = 0; k < nW; k++) { const w = await T.createWorker('eng', 1, { workerPath: TESS_DIR + 'worker.min.js', corePath: TESS_DIR, langPath: TESS_DIR + 'lang', gzip: true }); await w.setParameters({ tessedit_pageseg_mode: '11' }); workers.push(w); }
+          const queue = need.slice();
+          await Promise.all(workers.map(async w => {
+            for (let job = queue.shift(); job; job = queue.shift()) {
+              const ts = performance.now();
+              try {
+                const add = await ocrPage(job.pg, w); geoms[job.i].texts.push(...add);
+                const sc = add.filter(t => /SCALE/i.test(t.str)).map(t => `"${t.str}"`).slice(0, 3).join(', ');
+                job.note = `Page ${job.i}: no text in the PDF, so ${add.length} lines of lettering were read with OCR in ${Math.round((performance.now() - ts) / 1000)} s. ${sc ? `It read the scale note as ${sc}.` : 'It found no scale note.'} Check sizes it read against the sheet.`;
+              } catch (e) { job.note = `Page ${job.i}: no text in the PDF, and OCR could not run (${e.message}).`; }
+              done++; tick();
+            }
+          }));
+        } catch (e) { need.forEach(j => { j.note = j.note || `Page ${j.i}: no text in the PDF, and OCR could not run (${e.message}).`; }); }
+        need.forEach(j => notes.push(j.note));
+        notes.push(`OCR read ${need.length} page${need.length > 1 ? 's' : ''} in ${Math.round((performance.now() - t0) / 1000)} s using ${workers.length || 1} worker${workers.length > 1 ? 's' : ''}.`);
+      }
+      for (let i = 1; i <= doc.numPages; i++) for (const sh of AutoTakeoff.readSheet(geoms[i])) { sh.page = i; sheets.push(sh); }
+    } finally { workers.forEach(w => w.terminate()); btn.disabled = false; }
     const { project, review } = AutoTakeoff.buildProject(sheets, { name: fileName });
     const rows = sheets.map(sh => `<tr><td>${sh.page}</td><td>${esc(sh.sheet || sh.title || '')}</td><td>${esc(sh.level || '')}</td><td>${sh.ptPerFt ? esc((sh.views.find(v => v.ptPerFt === sh.ptPerFt) || {}).label || (sh.ptPerFt / 72).toFixed(4) + '" per ft') : 'none'}</td><td>${sh.grids.length}</td><td>${sh.members.length}</td><td>${(sh.footings || []).length}</td></tr>`).join('');
     $('mAutoBody').innerHTML = `<table class="tbl"><thead><tr><th>Page</th><th>Sheet</th><th>Floor</th><th>Scale</th><th>Grids</th><th>Members</th><th>Footings</th></tr></thead><tbody>${rows}</tbody></table>` +
