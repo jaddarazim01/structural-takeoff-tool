@@ -43,9 +43,9 @@
       items.forEach(it => { (it.poly ? it.poly.concat(it.low) : [[it.a.x, it.a.y, it.a.z], [it.b.x, it.b.y, it.b.z]]).forEach(p => pts.push(proj(...p))); });
       if (!pts.length) return;
       const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-      const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys), pad = 30;
-      const k = Math.min((W - 2 * pad) / Math.max(1, x2 - x1), (H - 2 * pad) / Math.max(1, y2 - y1));
-      const T = (p) => [pad + (p[0] - x1) * k + ((W - 2 * pad) - (x2 - x1) * k) / 2, pad + (p[1] - y1) * k + ((H - 2 * pad) - (y2 - y1) * k) / 2];
+      const x1 = Math.min(...xs), x2 = Math.max(...xs), y1 = Math.min(...ys), y2 = Math.max(...ys), pad = 30, top = 56, bot = 56; // room for the buttons and the legend
+      const k = Math.min((W - 2 * pad) / Math.max(1, x2 - x1), (H - top - bot) / Math.max(1, y2 - y1));
+      const T = (p) => [pad + (p[0] - x1) * k + ((W - 2 * pad) - (x2 - x1) * k) / 2, top + (p[1] - y1) * k + ((H - top - bot) - (y2 - y1) * k) / 2];
       const P = (x, y, z) => T(proj(x, y, z));
       if (on.grid && view !== 'front') {
         ctx.strokeStyle = '#8a8278'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1; ctx.fillStyle = '#141210'; ctx.font = '600 11px system-ui,sans-serif';
