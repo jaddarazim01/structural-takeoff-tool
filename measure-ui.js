@@ -193,7 +193,9 @@
 
   // Find every box of one size on the sheet (footings, pads, piers), solid or dashed, at any angle
   // ---- read the whole set automatically ----
-  const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+  // Tesseract.js 5 and its English data ship with the tool (vendor/tesseract), so OCR needs no outside site
+  const TESS_DIR = new URL('vendor/tesseract/', location.href).href;
+  const TESS = TESS_DIR + 'tesseract.min.js';
   let tessLoad = null;
   function loadTess() {
     if (window.Tesseract) return Promise.resolve(window.Tesseract);
@@ -230,7 +232,7 @@
         if (g.texts.length < 30) {
           say(`Page ${i} has no text in the PDF, so its lettering is being read with OCR on this computer. This takes a minute a page…`);
           try {
-            if (!worker) { const T = await loadTess(); worker = await T.createWorker('eng'); await worker.setParameters({ tessedit_pageseg_mode: '11' }); }
+            if (!worker) { const T = await loadTess(); worker = await T.createWorker('eng', 1, { workerPath: TESS_DIR + 'worker.min.js', corePath: TESS_DIR, langPath: TESS_DIR + 'lang', gzip: true }); await worker.setParameters({ tessedit_pageseg_mode: '11' }); }
             const add = await ocrPage(pg, worker); g.texts.push(...add);
             const sc = add.filter(t => /SCALE/i.test(t.str)).map(t => `"${t.str}"`).slice(0, 3).join(', ');
             notes.push(`Page ${i}: no text in the PDF, so ${add.length} lines of lettering were read with OCR. ${sc ? `It read the scale note as ${sc}.` : 'It found no scale note.'} Check sizes it read against the sheet.`);
