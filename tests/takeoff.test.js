@@ -335,3 +335,16 @@ test('dimensions tagged TYP still count, and one dimension suggests the standard
   const cal = M.calibrate({ width: 600, height: 400, segs, texts });
   if (cal.rows.length) { assert.equal(cal.ptPerFt, 9); assert.equal(cal.source, 'few dimensions'); }
 });
+
+test('automatic reader: callout sizes and per-view scales', () => {
+  const A = require('../lib/auto.js'), M = require('../lib/measure.js');
+  assert.equal(A.calloutSize('(N) W16x36 FLOOR'), 'W16X36');
+  assert.equal(A.calloutSize('HSS3x3x3/16 BRACES, TYP'), 'HSS3X3X3/16');
+  assert.equal(A.calloutSize('W12x PER PLAN'), null);
+  const T = (str, x0, y0, size) => ({ str, size, x0, x1: x0 + str.length * size * 0.6, y0, y1: y0 + size, ox: x0, oy: y0 + size, dx: 1, dy: 0, ux: 0, uy: -1, len: str.length * size * 0.6 });
+  const g = { width: 2000, height: 1000, segs: new Float64Array(0), texts: [T('FOUNDATION PLAN', 100, 900, 20), T('SCALE: 1/8"=1\'-0"', 100, 925, 12), T('SECTION A', 1200, 900, 20), T('SCALE: 3/4"=1\'-0"', 1200, 925, 12)] };
+  const cv = M.calibrateViews(g);
+  assert.equal(cv.views.length, 2);
+  assert.equal(M.scaleAt(cv, 300, 400).ptPerFt, 9);
+  assert.equal(M.scaleAt(cv, 1400, 400).ptPerFt, 54);
+});
