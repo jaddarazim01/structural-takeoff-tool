@@ -209,6 +209,10 @@
     const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
     const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
     await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+    // CAD lettering renders as thin grey hairlines; make every inked pixel solid black so OCR sees whole strokes
+    const img = ctx.getImageData(0, 0, c.width, c.height), px = img.data;
+    for (let i = 0; i < px.length; i += 4) { const v = (px[i] * 3 + px[i + 1] * 6 + px[i + 2]) / 10 < 215 ? 0 : 255; px[i] = px[i + 1] = px[i + 2] = v; }
+    ctx.putImageData(img, 0, 0);
     const { data } = await worker.recognize(c, {}, { blocks: true });
     c.width = c.height = 0;
     return AutoTakeoff.textsFromOcr(data, dpi);
@@ -228,7 +232,8 @@
           try {
             if (!worker) { const T = await loadTess(); worker = await T.createWorker('eng'); await worker.setParameters({ tessedit_pageseg_mode: '11' }); }
             const add = await ocrPage(pg, worker); g.texts.push(...add);
-            notes.push(`Page ${i}: no text in the PDF, so ${add.length} lines of lettering were read with OCR. Check sizes it read against the sheet.`);
+            const sc = add.filter(t => /SCALE/i.test(t.str)).map(t => `"${t.str}"`).slice(0, 3).join(', ');
+            notes.push(`Page ${i}: no text in the PDF, so ${add.length} lines of lettering were read with OCR. ${sc ? `It read the scale note as ${sc}.` : 'It found no scale note.'} Check sizes it read against the sheet.`);
           } catch (e) { notes.push(`Page ${i}: no text in the PDF, and OCR could not run (${e.message}).`); }
         }
         for (const sh of AutoTakeoff.readSheet(g)) { sh.page = i; sheets.push(sh); }
