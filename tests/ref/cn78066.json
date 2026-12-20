@@ -1,0 +1,33 @@
+{
+  "set": "Cherokee Nation 78066 structural (52 sheets)",
+  "note": "Answer key built from the drawings and Jad's checked list. Facts only; the code never reads this file.",
+  "grids": {
+    "X": { "J": 0, "H": 18, "G": 48, "F": 88, "E": 128, "D": 158, "C": 188, "B": 218, "A": 273.1 },
+    "Y": { "1": 0, "2": 30, "2.5": 42.66, "3": 60, "3.6": 76.6, "4": 90.06 }
+  },
+  "levels": { "BASEMENT": -16, "FIRST FLOOR": 0 },
+  "footprint": { "x": [0, 273.1], "y": [0, 90.06], "tol": 5 },
+  "basement": { "area": "1-4/J-E", "outside": "125'-4\" x 94'-4\"" },
+  "slabs": [
+    { "level": "BASEMENT", "mark": "S5", "type": "Slab on grade", "t": 5, "reinf": "#4 @ 18\" OC EA WAY" },
+    { "level": "BASEMENT", "mark": "S6", "type": "Slab on grade", "t": 6, "near": "H-G/1-2" },
+    { "level": "FIRST FLOOR", "mark": "S5", "type": "Slab on grade", "t": 5, "area": "E-A" },
+    { "level": "FIRST FLOOR", "mark": "D7.5F", "type": "Slab on deck", "t": 7.5, "deck": 3, "area": "J-E" },
+    { "level": "FIRST FLOOR", "mark": "D6R", "type": "Slab on deck", "t": 6, "deck": 3, "note": "lecture hall" },
+    { "level": "SECOND FLOOR", "mark": "D6R", "type": "Slab on deck", "t": 6, "deck": 3 },
+    { "level": "THIRD FLOOR", "mark": "D6R", "type": "Slab on deck", "t": 6, "deck": 3 },
+    { "level": "ROOF", "mark": "D6R", "type": "Slab on deck", "t": 6, "deck": 3 }
+  ],
+  "walls": [
+    { "mark": "WC16", "t": 16, "lf": 439, "on": "CF120", "where": "basement perimeter" },
+    { "mark": "WC8", "t": 8, "where": "elevator" }
+  ],
+  "footings": [
+    { "mark": "CF120", "W": 10, "D": 1.5 }, { "mark": "CF132", "W": 11, "D": 1.5 }, { "mark": "CF156", "W": 13, "D": 2 },
+    { "mark": "TS", "W": 2, "D": 1, "what": "thickened slab at interior columns" },
+    { "mark": "SB", "W": 2.167, "D": 0.667, "lf": 18, "what": "3 stair bases x 6 LF" },
+    { "mark": "TB", "W": 1.333, "D": 2.5, "bars": "22-#5", "along": "D/3-4", "what": "tie beam" }
+  ],
+  "notInSet": ["elevator pit size (by supplier)", "site retaining wall extents (civil)"],
+  "notYetCoded": [{ "what": "7 stair landings, 4 in", "sf": 515 }]
+}
