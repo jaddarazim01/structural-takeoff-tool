@@ -276,7 +276,7 @@
     if (!n) { say('Nothing could be placed from this set. The list below says what was read on each page.'); return; }
     app().loadProject && app().loadProject(project, `Read ${project.members.length} members and ${project.footings.length} footings from ${fileName}. See the Takeoff tab.`);
     const stories = project.levels.filter(l => !/T\/FTG|FOUNDATION|ROOF/i.test(l.name)).length || 1;
-    say(`Read ${project.members.length} steel members and ${project.footings.length} footings, ${stories} stor${stories > 1 ? 'ies' : 'y'} plus the roof. The takeoff and 3D model now show them; the list below says what to check${project.info && project.info.otherFraming ? `. ${project.info.otherFraming}` : ''}.`);
+    say(`Read ${project.members.length} steel members and ${project.footings.length} footings, ${stories} stor${stories > 1 ? 'ies' : 'y'} plus the roof. The takeoff and 3D model now show them; the list below says what to check.${project.info && project.info.otherFraming ? ` ${project.info.otherFraming}` : ''}`);
   });
 
   $('mFind').addEventListener('click', () => {
