@@ -57,7 +57,7 @@
       items.forEach(it => {
         if (it.poly) {
           ctx.beginPath(); it.poly.forEach((p, i) => { const q = P(...p); i ? ctx.lineTo(...q) : ctx.moveTo(...q); }); ctx.closePath();
-          ctx.fillStyle = it.slab ? 'rgba(185,179,168,.25)' : 'rgba(185,179,168,.8)'; ctx.fill(); ctx.strokeStyle = '#9b958a'; ctx.lineWidth = 1; ctx.stroke(); return;
+          ctx.fillStyle = it.slab ? 'rgba(185,179,168,.5)' : 'rgba(185,179,168,.8)'; ctx.fill(); ctx.strokeStyle = '#9b958a'; ctx.lineWidth = 1; ctx.stroke(); return;
         }
         const p = P(it.a.x, it.a.y, it.a.z), q = P(it.b.x, it.b.y, it.b.z), hit = sel.has(it.m.key);
         ctx.strokeStyle = hit ? '#111' : hex(it.color); ctx.lineWidth = hit ? 5 : it.m.cls === 'joist' ? 1.2 : 2.5;
@@ -143,11 +143,13 @@
         const b = e.box;
         const geo = e.round ? new T.CylinderGeometry((b.x2 - b.x1) / 2, (b.x2 - b.x1) / 2, Math.max(0.05, b.z2 - b.z1), 20) : new T.BoxGeometry(b.x2 - b.x1, Math.max(0.05, b.z2 - b.z1), b.y2 - b.y1);
         const slab = /Slab/.test(e.type);
-        const mat = new T.MeshLambertMaterial({ color: COLORS.concrete, transparent: true, opacity: slab ? 0.28 : 0.85, depthWrite: !slab });
+        const mat = new T.MeshLambertMaterial({ color: COLORS.concrete, transparent: true, opacity: slab ? 0.55 : 0.85, depthWrite: !slab });
         const mesh = new T.Mesh(geo, mat);
         mesh.position.copy(P((b.x1 + b.x2) / 2, (b.y1 + b.y2) / 2, (b.z1 + b.z2) / 2));
         mesh.userData = { concrete: e };
         groups.concrete.add(mesh);
+        // a slab's outline, so each floor reads as a solid plate and not a faint haze
+        if (slab && T.EdgesGeometry) { const ed = new T.LineSegments(new T.EdgesGeometry(geo), new T.LineBasicMaterial({ color: 0x8f897e })); ed.position.copy(mesh.position); groups.concrete.add(ed); }
         if (!slab) pickables.push(mesh);
         xs.push(b.x1, b.x2); ys.push(b.y1, b.y2); zs.push(b.z1, b.z2);
       });
