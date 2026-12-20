@@ -270,7 +270,13 @@
     const { project, review } = AutoTakeoff.buildProject(sheets, { name: fileName });
     const rows = sheets.map(sh => `<tr><td>${sh.page}</td><td>${esc(sh.sheet || sh.title || '')}</td><td>${esc(sh.level || '')}</td><td>${sh.ptPerFt ? esc((sh.views.find(v => v.ptPerFt === sh.ptPerFt) || {}).label || (sh.ptPerFt / 72).toFixed(4) + '" per ft') : 'none'}</td><td>${sh.grids.length}</td><td>${sh.members.length}</td><td>${(sh.footings || []).length}</td></tr>`).join('');
     $('mAutoBody').innerHTML = `<table class="tbl"><thead><tr><th>Page</th><th>Sheet</th><th>Floor</th><th>Scale</th><th>Grids</th><th>Members</th><th>Footings</th></tr></thead><tbody>${rows}</tbody></table>` +
-      `<h4>To check</h4><ul>${notes.concat(review).map(r => `<li>${esc(r)}</li>`).join('')}</ul>`;
+      `<h4>To check</h4><ul>${notes.concat(review).map(r => `<li>${esc(r)}</li>`).join('')}</ul>` +
+      (((project && project.info && project.info.missing) || []).length ? `<h4>Missing sizes</h4><p>The drawings leave these to someone else. Type the size you're given and the takeoff updates.</p>` + project.info.missing.map(m => `<div class="row" data-miss="${esc(m.id)}">${esc(m.label)}: ${m.fields.map(([k, l]) => `<label>${esc(l)} <input type="number" step="0.1" min="0" data-k="${esc(k)}" style="width:6em"></label>`).join(' ')} <button type="button" class="btn" data-addmiss="${esc(m.id)}">Add</button></div>`).join('') : '');
+    $('mAutoBody').querySelectorAll('[data-addmiss]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.addmiss, row = b.closest('[data-miss]'), vals = {}; row.querySelectorAll('input[data-k]').forEach(i => { vals[i.dataset.k] = i.value; });
+      if (!AutoTakeoff.applyMissing(project, id, vals)) { say('Type a size above zero in each box first.'); return; }
+      app().loadProject && app().loadProject(project, 'Added with the size you typed. See the Takeoff tab.'); say('Added with the size you typed. The takeoff and 3D model now include it.');
+    }));
     $('mAutoOut').hidden = false; $('mAutoOut').open = true;
     const n = project ? project.members.length + project.footings.length : 0;
     if (!n) { say('Nothing could be placed from this set. The list below says what was read on each page.'); return; }
