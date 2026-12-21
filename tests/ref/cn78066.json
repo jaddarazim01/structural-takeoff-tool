@@ -6,7 +6,7 @@
     "Y": { "1": 0, "2": 30, "2.5": 42.66, "3": 60, "3.6": 76.6, "4": 90.06 }
   },
   "levels": { "BASEMENT": -16, "FIRST FLOOR": 0 },
-  "footprint": { "x": [0, 273.1], "y": [0, 90.06], "tol": 5 },
+  "footprint": { "x": [0, 273.1], "y": [-9, 90.06], "tol": 5, "note": "the south wall slopes out past grid 1 (about 8 ft at J, 3 ft at F on the framing plans), with cantilevers and HSS edge members out to it" },
   "basement": { "area": "1-4/J-E", "outside": "125'-4\" x 94'-4\"" },
   "slabs": [
     { "level": "BASEMENT", "mark": "S5", "type": "Slab on grade", "t": 5, "reinf": "#4 @ 18\" OC EA WAY" },
