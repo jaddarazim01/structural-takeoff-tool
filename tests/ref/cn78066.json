@@ -6,8 +6,14 @@
     "Y": { "1": 0, "2": 30, "2.5": 42.66, "3": 60, "3.6": 76.6, "4": 90.06 }
   },
   "levels": { "BASEMENT": -16, "FIRST FLOOR": 0 },
-  "footprint": { "x": [0, 273.1], "y": [-9, 90.06], "tol": 5, "note": "the south wall slopes out past grid 1 (about 8 ft at J, 3 ft at F on the framing plans), with cantilevers and HSS edge members out to it" },
-  "basement": { "area": "1-4/J-E", "outside": "125'-4\" x 94'-4\"" },
+  "footprint": { "x": [0, 273.1], "y": [0, 90.06], "tol": 5,
+    "levels": {
+      "FIRST FLOOR": { "south": [[0, -8], [88, -3], [140.8, 0]], "src": "S1.12 (p7): 3 deg R1 slope past grid 1, about 8 ft at J and 3 ft at F (confirmed by Jad from the drawings)" },
+      "SECOND FLOOR": { "south": [[0, -8], [88, -3], [140.8, 0]], "src": "S1.22 (p11): same 3 deg R1 slope (confirmed by Jad)" },
+      "THIRD FLOOR": { "src": "S1.32 (p14): straight south framing edge on grid 1 (confirmed by Jad)" },
+      "ROOF": { "east": 274.93, "southeast": { "x": [218.01, 274.94], "y": -6.29 }, "src": "S1.41 (p16): roof projects 1'-10\" past A and 6'-3 1/2\" south of grid 1 at the SE corner; S1.51 (p19): high roof 1'-10 5/8\" past A (confirmed by Jad). West end of the SE projection not given: taken from grid B (assumption)" }
+    } },
+"basement": { "area": "1-4/J-E", "outside": "125'-4\" x 94'-4\"" },
   "slabs": [
     { "level": "BASEMENT", "mark": "S5", "type": "Slab on grade", "t": 5, "reinf": "#4 @ 18\" OC EA WAY" },
     { "level": "BASEMENT", "mark": "S6", "type": "Slab on grade", "t": 6, "near": "H-G/1-2" },
@@ -23,7 +29,7 @@
     { "mark": "WC8", "t": 8, "where": "elevator" }
   ],
   "footings": [
-    { "mark": "CF120", "W": 10, "D": 1.5 }, { "mark": "CF132", "W": 11, "D": 1.5 }, { "mark": "CF156", "W": 13, "D": 2 },
+    { "mark": "CF120", "W": 10, "D": 1.5 }, { "mark": "CF132", "W": 11, "D": 1.5, "bars": "12 - #7", "transverse": "#7 @ 12\" OC T&B", "src": "S6.01 (p40) continuous footing schedule; on S1.11 (p6) along A near 2.5 between CF156 and CF84 (confirmed by Jad)" }, { "mark": "CF156", "W": 13, "D": 2 },
     { "mark": "TS", "W": 2, "D": 1, "what": "thickened slab at interior columns" },
     { "mark": "SB", "W": 2.167, "D": 0.667, "lf": 18, "what": "3 stair bases x 6 LF" },
     { "mark": "TB", "W": 1.333, "D": 2.5, "bars": "22-#5", "along": "D/3-4", "what": "tie beam" }
