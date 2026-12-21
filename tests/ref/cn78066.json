@@ -290,6 +290,25 @@
    "at": "A/1-A/2",
    "carries": "W24X192 at A/1 and A/2 (one shared footing)",
    "src": "S1.11 (p6) and D4/S2.03, confirmed by Jad"
+  },
+  {
+   "mark": "F528",
+   "W": 13,
+   "L": 44,
+   "D": 2.5,
+   "at": "A/3-A/4",
+   "carries": "W24X192 at A/3 and A/4",
+   "src": "S1.11 (p6), S2.03, S6.01; confirmed by Jad"
+  },
+  {
+   "mark": "F828",
+   "W": 13,
+   "L": 69,
+   "D": 2.5,
+   "at": "along grid 4, 7 ft past C and A.5",
+   "carries": "W24X131 at C/4, B/4, A.5/4",
+   "top": "TOF 88'-6\"",
+   "src": "S1.11 (p6), B1/S2.03 (p23), S6.01 (p40); confirmed by Jad"
   }
  ],
  "notInSet": [
