@@ -16,7 +16,7 @@ ref.slabs.forEach(s => { const g = (project.slabs || []).filter(q => q.top === s
 (project.slabs || []).forEach(q => { if (!ref.slabs.some(s => s.level === q.top && s.mark === q.mark) && q.type !== 'Roof deck') add('extra', `${q.top} ${q.mark}`); });
 ref.walls.forEach(w => { const g = (project.walls || []).filter(q => q.mark === w.mark); if (!g.length) add('missing', `wall ${w.mark}`); else if (g.some(q => q.t !== w.t)) add('wrong size', `wall ${w.mark} thickness`); });
 ref.footings.forEach(f => { const g = project.footings.filter(q => q.mark === f.mark); if (!g.length) { add('missing', `footing ${f.mark}`); return; }
-  if (g.some(q => Math.abs(Math.min(q.L, q.W) - f.W) > 0.3 || Math.abs(q.D - f.D) > 0.2)) add('wrong size', `footing ${f.mark} size`);
+  if (g.some(q => Math.min(Math.abs(q.L - f.W), Math.abs(q.W - f.W)) > 0.3 || Math.abs(q.D - f.D) > 0.2)) add('wrong size', `footing ${f.mark} size`);
   if (f.lf) { const lf = g.reduce((t, q) => t + Math.max(q.L, q.W), 0); if (Math.abs(lf - f.lf) > f.lf * 0.15) add('wrong size', `footing ${f.mark} ${lf.toFixed(0)} LF (key ${f.lf})`); } });
 const r = T.run(project), total = Object.values(bad).reduce((t, v) => t + v.length, 0);
 console.log(`${ref.set}: ${total} mismatches. Concrete ${r.quantities.concreteNetCy.toFixed(0)} CY, rebar ${Math.round(r.quantities.rebarLb)} lb, steel ${r.quantities.structTons.toFixed(0)} tons.`);
