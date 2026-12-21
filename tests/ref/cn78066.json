@@ -1,330 +1,348 @@
 {
- "set": "Cherokee Nation 78066 structural (52 sheets)",
- "note": "Answer key built from the drawings and Jad's checked list. Facts only; the code never reads this file.",
- "grids": {
-  "X": {
-   "J": 0,
-   "H": 18,
-   "G": 48,
-   "F": 88,
-   "E": 128,
-   "D": 158,
-   "C": 188,
-   "B": 218,
-   "A": 273.1
-  },
-  "Y": {
-   "1": 0,
-   "2": 30,
-   "2.5": 42.66,
-   "3": 60,
-   "3.6": 76.6,
-   "4": 90.06
-  }
- },
- "levels": {
-  "HIGH ROOF": 60,
-  "BASEMENT": -16,
-  "FIRST FLOOR": 0
- },
- "footprint": {
-  "x": [
-   0,
-   273.1
-  ],
-  "y": [
-   0,
-   90.06
-  ],
-  "tol": 5,
-  "levels": {
-   "FIRST FLOOR": {
-    "south": [
-     [
-      0,
-      -8
-     ],
-     [
-      88,
-      -3
-     ],
-     [
-      140.8,
-      0
-     ]
-    ],
-    "src": "S1.12 (p7): 3 deg R1 slope past grid 1, about 8 ft at J and 3 ft at F (confirmed by Jad from the drawings)"
-   },
-   "SECOND FLOOR": {
-    "south": [
-     [
-      0,
-      -8
-     ],
-     [
-      88,
-      -3
-     ],
-     [
-      140.8,
-      0
-     ],
-     [
-      157.99,
-      0
-     ],
-     [
-      158,
-      -3.68
-     ],
-     [
-      188,
-      0
-     ]
-    ],
-    "src": "S1.22 (p11): same 3 deg R1 slope (confirmed by Jad); angled projection near D: 3'-8 3/16\" south of grid 1 at D tapering back to grid 1 toward C (S1.21, S1.31, S1.41; confirmed by Jad)"
-   },
-   "THIRD FLOOR": {
-    "src": "S1.32 (p14): straight south framing edge on grid 1 (confirmed by Jad); angled projection near D: 3'-8 3/16\" south of grid 1 at D tapering back to grid 1 toward C (S1.21, S1.31, S1.41; confirmed by Jad)",
-    "south": [
-     [
-      0,
-      0
-     ],
-     [
-      157.98,
-      0
-     ],
-     [
-      157.99,
-      0
-     ],
-     [
-      158,
-      -3.68
-     ],
-     [
-      188,
-      0
-     ]
-    ]
-   },
-   "ROOF": {
-    "east": 274.93,
-    "southeast": {
-     "x": [
-      218.01,
-      274.94
-     ],
-     "y": -6.29
+  "set": "Cherokee Nation 78066 structural (52 sheets)",
+  "note": "Answer key built from the drawings and Jad's checked list. Facts only; the code never reads this file.",
+  "grids": {
+    "X": {
+      "J": 0,
+      "H": 18,
+      "G": 48,
+      "F": 88,
+      "E": 128,
+      "D": 158,
+      "C": 188,
+      "B": 218,
+      "A": 273.1
     },
-    "src": "S1.41 (p16): roof projects 1'-10\" past A and 6'-3 1/2\" south of grid 1 at the SE corner; S1.51 (p19): high roof 1'-10 5/8\" past A (confirmed by Jad). West end of the SE projection not given: taken from grid B (assumption); angled projection near D: 3'-8 3/16\" south of grid 1 at D tapering back to grid 1 toward C (S1.21, S1.31, S1.41; confirmed by Jad)",
-    "south": [
-     [
+    "Y": {
+      "1": 0,
+      "2": 30,
+      "3": 60,
+      "4": 90.06,
+      "2.5": 42.66,
+      "3.6": 76.6
+    }
+  },
+  "levels": {
+    "HIGH ROOF": 60,
+    "BASEMENT": -16,
+    "FIRST FLOOR": 0
+  },
+  "footprint": {
+    "x": [
       0,
-      0
-     ],
-     [
-      157.98,
-      0
-     ],
-     [
-      157.99,
-      0
-     ],
-     [
-      158,
-      -3.68
-     ],
-     [
-      188,
-      0
-     ]
-    ]
-   }
+      273.1
+    ],
+    "y": [
+      0,
+      90.06
+    ],
+    "tol": 5,
+    "levels": {
+      "FIRST FLOOR": {
+        "south": [
+          [
+            0,
+            -8
+          ],
+          [
+            88,
+            -3
+          ],
+          [
+            140.8,
+            0
+          ]
+        ],
+        "src": "S1.12 (p7): 3 deg R1 slope past grid 1, about 8 ft at J and 3 ft at F (confirmed by Jad from the drawings)"
+      },
+      "SECOND FLOOR": {
+        "south": [
+          [
+            0,
+            -8
+          ],
+          [
+            88,
+            -3
+          ],
+          [
+            140.8,
+            0
+          ],
+          [
+            157.99,
+            0
+          ],
+          [
+            158,
+            -3.68
+          ],
+          [
+            188,
+            0
+          ]
+        ],
+        "src": "S1.22 (p11): same 3 deg R1 slope (confirmed by Jad); angled projection near D: 3'-8 3/16\" south of grid 1 at D tapering back to grid 1 toward C (S1.21, S1.31, S1.41; confirmed by Jad) | SE stair projects 4'-6\" south of grid 1 (S1.21 dimension; C4/S4.02 C8x11.5 channels, B2/S5.51 at 48\" OC; confirmed by Jad Dec 21). x extent between 3.28 and A from D4/S2.02 13'-10\" (assumption on the extent).",
+        "southeast": {
+          "x": [
+            259.27,
+            273.1
+          ],
+          "y": -4.5
+        }
+      },
+      "THIRD FLOOR": {
+        "src": "S1.32 (p14): straight south framing edge on grid 1 (confirmed by Jad); angled projection near D: 3'-8 3/16\" south of grid 1 at D tapering back to grid 1 toward C (S1.21, S1.31, S1.41; confirmed by Jad)",
+        "south": [
+          [
+            0,
+            0
+          ],
+          [
+            157.98,
+            0
+          ],
+          [
+            157.99,
+            0
+          ],
+          [
+            158,
+            -3.68
+          ],
+          [
+            188,
+            0
+          ]
+        ]
+      },
+      "ROOF": {
+        "east": 274.93,
+        "southeast": {
+          "x": [
+            218.01,
+            274.94
+          ],
+          "y": -6.29
+        },
+        "src": "S1.41 (p16): roof projects 1'-10\" past A and 6'-3 1/2\" south of grid 1 at the SE corner; S1.51 (p19): high roof 1'-10 5/8\" past A (confirmed by Jad). West end of the SE projection not given: taken from grid B (assumption); angled projection near D: 3'-8 3/16\" south of grid 1 at D tapering back to grid 1 toward C (S1.21, S1.31, S1.41; confirmed by Jad)",
+        "south": [
+          [
+            0,
+            0
+          ],
+          [
+            157.98,
+            0
+          ],
+          [
+            157.99,
+            0
+          ],
+          [
+            158,
+            -3.68
+          ],
+          [
+            188,
+            0
+          ]
+        ]
+      },
+      "HIGH ROOF": {
+        "east": 274.99,
+        "southeast": {
+          "x": [
+            218.01,
+            274.94
+          ],
+          "y": -6.29
+        },
+        "src": "S1.51 (p19): high roof projects about 6'-3 1/2\" south of grid 1 at the SE stair tower, matching the main roof outline; HSS8x8x3/8 post centerlines 3'-4\" south of grid 1; 1'-10 5/8\" past A (confirmed by Jad Dec 21). West end of the SE projection taken as on ROOF (assumption)."
+      }
+    },
+    "canopy": {
+      "x": [
+        157.5,
+        188
+      ],
+      "y": -9.51,
+      "levels": [
+        "FIRST FLOOR",
+        "SECOND FLOOR"
+      ],
+      "elev": 11.875,
+      "src": "C1/S4.02 (p32) entry canopy: 8'-6 1/8\" south of grid 1 to the outer beam plus 1'-0\" overhang = 9'-6 1/8\"; deck bearing EL 111'-10 1/2\" (confirmed by Jad). Its east-west extent is taken as the D-C bay (assumption); the code should model it as its own level | x start: canopy starts at grid D with a 6\" westward edge offset (S1.21, C1/S4.02; confirmed by Jad Dec 21). HSS20x8x3/8 is an angled glazing girt at TOS 117'-6\" from D toward C (A5/S3.23); the member west of D is HSS20x8x1/2."
+    }
   },
-  "canopy": {
-   "x": [
-    158,
-    188
-   ],
-   "y": -9.51,
-   "levels": [
-    "FIRST FLOOR",
-    "SECOND FLOOR"
-   ],
-   "elev": 11.875,
-   "src": "C1/S4.02 (p32) entry canopy: 8'-6 1/8\" south of grid 1 to the outer beam plus 1'-0\" overhang = 9'-6 1/8\"; deck bearing EL 111'-10 1/2\" (confirmed by Jad). Its east-west extent is taken as the D-C bay (assumption); the code should model it as its own level"
+  "basement": {
+    "area": "1-4/J-E",
+    "outside": "125'-4\" x 94'-4\""
+  },
+  "slabs": [
+    {
+      "level": "BASEMENT",
+      "mark": "S5",
+      "type": "Slab on grade",
+      "t": 5,
+      "reinf": "#4 @ 18\" OC EA WAY"
+    },
+    {
+      "level": "BASEMENT",
+      "mark": "S6",
+      "type": "Slab on grade",
+      "t": 6,
+      "near": "H-G/1-2"
+    },
+    {
+      "level": "FIRST FLOOR",
+      "mark": "S5",
+      "type": "Slab on grade",
+      "t": 5,
+      "area": "E-A"
+    },
+    {
+      "level": "FIRST FLOOR",
+      "mark": "D7.5F",
+      "type": "Slab on deck",
+      "t": 7.5,
+      "deck": 3,
+      "area": "J-E"
+    },
+    {
+      "level": "FIRST FLOOR",
+      "mark": "D6R",
+      "type": "Slab on deck",
+      "t": 6,
+      "deck": 3,
+      "note": "lecture hall"
+    },
+    {
+      "level": "SECOND FLOOR",
+      "mark": "D6R",
+      "type": "Slab on deck",
+      "t": 6,
+      "deck": 3
+    },
+    {
+      "level": "THIRD FLOOR",
+      "mark": "D6R",
+      "type": "Slab on deck",
+      "t": 6,
+      "deck": 3
+    },
+    {
+      "level": "ROOF",
+      "mark": "D6R",
+      "type": "Slab on deck",
+      "t": 6,
+      "deck": 3
+    }
+  ],
+  "walls": [
+    {
+      "mark": "WC16",
+      "t": 16,
+      "lf": 439,
+      "on": "CF120",
+      "where": "basement perimeter"
+    },
+    {
+      "mark": "WC8",
+      "t": 8,
+      "where": "elevator"
+    }
+  ],
+  "footings": [
+    {
+      "mark": "CF120",
+      "W": 10,
+      "D": 1.5
+    },
+    {
+      "mark": "CF132",
+      "W": 11,
+      "D": 1.5,
+      "bars": "12 - #7",
+      "transverse": "#7 @ 12\" OC T&B",
+      "src": "S6.01 (p40) continuous footing schedule; on S1.11 (p6) along A near 2.5 between CF156 and CF84 (confirmed by Jad)"
+    },
+    {
+      "mark": "CF156",
+      "W": 13,
+      "D": 2
+    },
+    {
+      "mark": "TS",
+      "W": 2,
+      "D": 1,
+      "what": "thickened slab at interior columns"
+    },
+    {
+      "mark": "SB",
+      "W": 2.167,
+      "D": 0.667,
+      "lf": 18,
+      "what": "3 stair bases x 6 LF"
+    },
+    {
+      "mark": "TB",
+      "W": 1.333,
+      "D": 2.5,
+      "bars": "22-#5",
+      "along": "D/3-4",
+      "what": "tie beam"
+    },
+    {
+      "mark": "F108",
+      "W": 9,
+      "at": "A.5/2",
+      "carries": "W12X72",
+      "src": "S1.11 (p6), confirmed by Jad"
+    },
+    {
+      "mark": "F504",
+      "W": 12,
+      "L": 42,
+      "D": 2.5,
+      "at": "A/1-A/2",
+      "carries": "W24X192 at A/1 and A/2 (one shared footing)",
+      "src": "S1.11 (p6) and D4/S2.03, confirmed by Jad"
+    },
+    {
+      "mark": "F528",
+      "W": 13,
+      "L": 44,
+      "D": 2.5,
+      "at": "A/3-A/4",
+      "carries": "W24X192 at A/3 and A/4",
+      "src": "S1.11 (p6), S2.03, S6.01; confirmed by Jad"
+    },
+    {
+      "mark": "F828",
+      "W": 13,
+      "L": 69,
+      "D": 2.5,
+      "at": "along grid 4, 7 ft past C and A.5",
+      "carries": "W24X131 at C/4, B/4, A.5/4",
+      "top": "TOF 88'-6\"",
+      "src": "S1.11 (p6), B1/S2.03 (p23), S6.01 (p40); confirmed by Jad"
+    }
+  ],
+  "notInSet": [
+    "elevator pit size (by supplier)",
+    "site retaining wall extents (civil)"
+  ],
+  "notYetCoded": [
+    {
+      "what": "7 stair landings, 4 in",
+      "sf": 515
+    }
+  ],
+  "levelNotes": {
+    "HIGH ROOF": "S1.50-S1.52 (p18-20): separate high roof; deck bearing 160'-0\" on S1.51, finish 176'-7 1/2\" on S1.52 at a local area (confirmed by Jad)"
+  },
+  "posts": {
+    "note": "three HSS8X8X3/8 southeast stair posts near A/1: two bear on 30\" x 26\" concrete stair shaft pilasters, TOC 98'-0\" (A4/S4.02, C1/S5.11); the third is a post between floors (C4/S4.02, A5/S5.54). No slab thickening and no separate footings. Confirmed by Jad."
   }
- },
- "basement": {
-  "area": "1-4/J-E",
-  "outside": "125'-4\" x 94'-4\""
- },
- "slabs": [
-  {
-   "level": "BASEMENT",
-   "mark": "S5",
-   "type": "Slab on grade",
-   "t": 5,
-   "reinf": "#4 @ 18\" OC EA WAY"
-  },
-  {
-   "level": "BASEMENT",
-   "mark": "S6",
-   "type": "Slab on grade",
-   "t": 6,
-   "near": "H-G/1-2"
-  },
-  {
-   "level": "FIRST FLOOR",
-   "mark": "S5",
-   "type": "Slab on grade",
-   "t": 5,
-   "area": "E-A"
-  },
-  {
-   "level": "FIRST FLOOR",
-   "mark": "D7.5F",
-   "type": "Slab on deck",
-   "t": 7.5,
-   "deck": 3,
-   "area": "J-E"
-  },
-  {
-   "level": "FIRST FLOOR",
-   "mark": "D6R",
-   "type": "Slab on deck",
-   "t": 6,
-   "deck": 3,
-   "note": "lecture hall"
-  },
-  {
-   "level": "SECOND FLOOR",
-   "mark": "D6R",
-   "type": "Slab on deck",
-   "t": 6,
-   "deck": 3
-  },
-  {
-   "level": "THIRD FLOOR",
-   "mark": "D6R",
-   "type": "Slab on deck",
-   "t": 6,
-   "deck": 3
-  },
-  {
-   "level": "ROOF",
-   "mark": "D6R",
-   "type": "Slab on deck",
-   "t": 6,
-   "deck": 3
-  }
- ],
- "walls": [
-  {
-   "mark": "WC16",
-   "t": 16,
-   "lf": 439,
-   "on": "CF120",
-   "where": "basement perimeter"
-  },
-  {
-   "mark": "WC8",
-   "t": 8,
-   "where": "elevator"
-  }
- ],
- "footings": [
-  {
-   "mark": "CF120",
-   "W": 10,
-   "D": 1.5
-  },
-  {
-   "mark": "CF132",
-   "W": 11,
-   "D": 1.5,
-   "bars": "12 - #7",
-   "transverse": "#7 @ 12\" OC T&B",
-   "src": "S6.01 (p40) continuous footing schedule; on S1.11 (p6) along A near 2.5 between CF156 and CF84 (confirmed by Jad)"
-  },
-  {
-   "mark": "CF156",
-   "W": 13,
-   "D": 2
-  },
-  {
-   "mark": "TS",
-   "W": 2,
-   "D": 1,
-   "what": "thickened slab at interior columns"
-  },
-  {
-   "mark": "SB",
-   "W": 2.167,
-   "D": 0.667,
-   "lf": 18,
-   "what": "3 stair bases x 6 LF"
-  },
-  {
-   "mark": "TB",
-   "W": 1.333,
-   "D": 2.5,
-   "bars": "22-#5",
-   "along": "D/3-4",
-   "what": "tie beam"
-  },
-  {
-   "mark": "F108",
-   "W": 9,
-   "at": "A.5/2",
-   "carries": "W12X72",
-   "src": "S1.11 (p6), confirmed by Jad"
-  },
-  {
-   "mark": "F504",
-   "W": 12,
-   "L": 42,
-   "D": 2.5,
-   "at": "A/1-A/2",
-   "carries": "W24X192 at A/1 and A/2 (one shared footing)",
-   "src": "S1.11 (p6) and D4/S2.03, confirmed by Jad"
-  },
-  {
-   "mark": "F528",
-   "W": 13,
-   "L": 44,
-   "D": 2.5,
-   "at": "A/3-A/4",
-   "carries": "W24X192 at A/3 and A/4",
-   "src": "S1.11 (p6), S2.03, S6.01; confirmed by Jad"
-  },
-  {
-   "mark": "F828",
-   "W": 13,
-   "L": 69,
-   "D": 2.5,
-   "at": "along grid 4, 7 ft past C and A.5",
-   "carries": "W24X131 at C/4, B/4, A.5/4",
-   "top": "TOF 88'-6\"",
-   "src": "S1.11 (p6), B1/S2.03 (p23), S6.01 (p40); confirmed by Jad"
-  }
- ],
- "notInSet": [
-  "elevator pit size (by supplier)",
-  "site retaining wall extents (civil)"
- ],
- "notYetCoded": [
-  {
-   "what": "7 stair landings, 4 in",
-   "sf": 515
-  }
- ],
- "levelNotes": {
-  "HIGH ROOF": "S1.50-S1.52 (p18-20): separate high roof; deck bearing 160'-0\" on S1.51, finish 176'-7 1/2\" on S1.52 at a local area (confirmed by Jad)"
- },
- "posts": {
-  "note": "three HSS8X8X3/8 southeast stair posts near A/1: two bear on 30\" x 26\" concrete stair shaft pilasters, TOC 98'-0\" (A4/S4.02, C1/S5.11); the third is a post between floors (C4/S4.02, A5/S5.54). No slab thickening and no separate footings. Confirmed by Jad."
- }
 }
