@@ -12,7 +12,8 @@ Object.entries(ref.levels).forEach(([n, z]) => { const l = project.levels.find(q
 const F = ref.footprint, LV = F.levels || {};
 const southAt = (lv, x) => { const L = LV[lv] || {}, pts = L.south; let y = F.y[0];
   if (pts) { if (x <= pts[0][0]) y = pts[0][1]; else if (x >= pts[pts.length - 1][0]) y = pts[pts.length - 1][1]; else for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, b] = [pts[i - 1], pts[i]]; y = a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]); break; } }
-  if (L.southeast && x >= L.southeast.x[0] && x <= L.southeast.x[1]) y = Math.min(y, L.southeast.y); return y; };
+  if (L.southeast && x >= L.southeast.x[0] && x <= L.southeast.x[1]) y = Math.min(y, L.southeast.y);
+  const C = F.canopy; if (C && C.levels.includes(lv) && x >= C.x[0] && x <= C.x[1]) y = Math.min(y, C.y); return y; };
 const out = (x, y, lv) => { const L = LV[lv] || {}; return x < F.x[0] - F.tol || x > (L.east || F.x[1]) + F.tol || y < southAt(lv, x) - F.tol || y > F.y[1] + F.tol; };
 project.members.forEach(m => [m.from, m.to].filter(Boolean).forEach(s => { const q = P(s); if (q && out(+q[0], +q[1], m.level)) add('outside footprint', `${m.size} ${m.role} ${m.level} ${s}`); }));
 project.footings.forEach(f => { const q = P(f.at); if (q && out(+q[0], +q[1], 'FOUNDATION')) add('outside footprint', `footing ${f.mark}`); });
