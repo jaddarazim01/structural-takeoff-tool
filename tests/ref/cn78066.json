@@ -274,6 +274,22 @@
    "bars": "22-#5",
    "along": "D/3-4",
    "what": "tie beam"
+  },
+  {
+   "mark": "F108",
+   "W": 9,
+   "at": "A.5/2",
+   "carries": "W12X72",
+   "src": "S1.11 (p6), confirmed by Jad"
+  },
+  {
+   "mark": "F504",
+   "W": 12,
+   "L": 42,
+   "D": 2.5,
+   "at": "A/1-A/2",
+   "carries": "W24X192 at A/1 and A/2 (one shared footing)",
+   "src": "S1.11 (p6) and D4/S2.03, confirmed by Jad"
   }
  ],
  "notInSet": [
@@ -288,5 +304,8 @@
  ],
  "levelNotes": {
   "HIGH ROOF": "S1.50-S1.52 (p18-20): separate high roof; deck bearing 160'-0\" on S1.51, finish 176'-7 1/2\" on S1.52 at a local area (confirmed by Jad)"
+ },
+ "posts": {
+  "note": "three HSS8X8X3/8 southeast stair posts near A/1: two bear on 30\" x 26\" concrete stair shaft pilasters, TOC 98'-0\" (A4/S4.02, C1/S5.11); the third is a post between floors (C4/S4.02, A5/S5.54). No slab thickening and no separate footings. Confirmed by Jad."
  }
 }
